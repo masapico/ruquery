@@ -1,12 +1,12 @@
-<div class="level">
+<div class="level page-header">
   <div class="level-left">
     <div>
-      <h1 class="title is-3">ダッシュボード</h1>
-      <p class="subtitle is-6">時系列エクスプローラー（ドラッグでズーム・棒クリックで明細ドリルダウン）</p>
+      <h1 class="title is-4">ダッシュボード</h1>
+      <p class="subtitle is-7 has-text-grey">時系列エクスプローラー（ドラッグでズーム・棒クリックで明細ドリルダウン）</p>
     </div>
   </div>
   <div class="level-right">
-    <a class="button is-primary is-light" href="/imports">データを取り込む</a>
+    <a class="button is-primary is-small is-light" href="/imports">データを取り込む</a>
   </div>
 </div>
 
@@ -17,29 +17,29 @@
   </div>
 <% end %>
 
-<div class="columns" id="summary-cards">
+<div class="columns is-variable is-3 summary-card" id="summary-cards">
   <div class="column">
     <div class="box">
       <p class="heading">対象件数</p>
-      <p class="title is-4" id="summary-count">-</p>
+      <p class="title is-5" id="summary-count">-</p>
     </div>
   </div>
   <div class="column">
     <div class="box">
       <p class="heading">合計値</p>
-      <p class="title is-4" id="summary-total">-</p>
+      <p class="title is-5" id="summary-total">-</p>
     </div>
   </div>
   <div class="column">
     <div class="box">
       <p class="heading">1件あたり平均</p>
-      <p class="title is-4" id="summary-average">-</p>
+      <p class="title is-5" id="summary-average">-</p>
     </div>
   </div>
   <div class="column">
     <div class="box">
       <p class="heading">前期比</p>
-      <p class="title is-4" id="summary-diff">-</p>
+      <p class="title is-5" id="summary-diff">-</p>
     </div>
   </div>
 </div>
@@ -50,7 +50,7 @@
       <div class="column is-narrow">
         <label class="label is-small">粒度</label>
         <div class="buttons has-addons" id="granularity-buttons">
-          <button type="button" class="button is-small is-link is-selected" data-granularity="day">日別</button>
+          <button type="button" class="button is-small is-primary is-selected" data-granularity="day">日別</button>
           <button type="button" class="button is-small" data-granularity="week">週別</button>
           <button type="button" class="button is-small" data-granularity="month">月別</button>
         </div>
@@ -60,7 +60,7 @@
         <label class="label is-small">期間プリセット</label>
         <div class="buttons has-addons" id="preset-buttons">
           <button type="button" class="button is-small" data-preset="30d">直近30日</button>
-          <button type="button" class="button is-small is-link is-selected" data-preset="90d">3ヶ月</button>
+          <button type="button" class="button is-small is-primary is-selected" data-preset="90d">3ヶ月</button>
           <button type="button" class="button is-small" data-preset="1y">1年</button>
           <button type="button" class="button is-small" data-preset="all">全期間</button>
         </div>

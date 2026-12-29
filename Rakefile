@@ -1,11 +1,19 @@
 # frozen_string_literal: true
 
+# ==============================================================================
+# Rakefile
+# ------------------------------------------------------------------------------
+# Rails を使わず ActiveRecord 8.1 単体でマイグレーションやテストを実行するための
+# 軽量タスク定義です（`bundle exec rake db:migrate` / `db:seed` / `test` など）。
+# ==============================================================================
+
 require_relative "config/environment"
 require "rake/testtask"
 
 MIGRATIONS_PATH = File.join(RuQuery::ROOT, "db", "migrate")
 SCHEMA_PATH = File.join(RuQuery::ROOT, "db", "schema.rb")
 
+# 現在のテーブル定義を db/schema.rb へ書き出す（開発時のスキーマ確認用）
 def dump_schema!
   return if RuQuery.env == "test"
 
@@ -15,16 +23,17 @@ def dump_schema!
 end
 
 namespace :db do
-  desc "Run pending ActiveRecord migrations"
+  desc "未適用の ActiveRecord マイグレーションを実行"
   task :migrate do
     FileUtils.mkdir_p(MIGRATIONS_PATH)
+    # ActiveRecord 6+ で導入された MigrationContext を使ってマイグレーションを実行
     context = ActiveRecord::MigrationContext.new(MIGRATIONS_PATH)
     context.migrate
     dump_schema!
     puts "Migrated #{RuQuery.db_path} (version: #{context.current_version})"
   end
 
-  desc "Rollback the last migration (set STEP=n for multiple)"
+  desc "直前のマイグレーションをロールバック（STEP=n で複数段戻し可能）"
   task :rollback do
     step = ENV.fetch("STEP", "1").to_i
     context = ActiveRecord::MigrationContext.new(MIGRATIONS_PATH)
@@ -33,7 +42,7 @@ namespace :db do
     puts "Rolled back #{step} step(s) (version: #{context.current_version})"
   end
 
-  desc "Display migration status"
+  desc "マイグレーションの適用状況を表示"
   task :status do
     FileUtils.mkdir_p(MIGRATIONS_PATH)
     context = ActiveRecord::MigrationContext.new(MIGRATIONS_PATH)
@@ -45,9 +54,10 @@ namespace :db do
     end
   end
 
-  desc "Drop and recreate the database, then run migrations"
+  desc "SQLite DB を作り直してマイグレーションを再実行"
   task :reset do
     ActiveRecord::Base.connection_pool.disconnect!
+    # WAL モードで生成される -wal / -shm ファイルも併せて削除
     [RuQuery.db_path, "#{RuQuery.db_path}-wal", "#{RuQuery.db_path}-shm"].each do |path|
       FileUtils.rm_f(path)
     end
@@ -55,7 +65,7 @@ namespace :db do
     Rake::Task["db:migrate"].invoke
   end
 
-  desc "Load seed data from db/seeds.rb"
+  desc "db/seeds.rb からサンプルデータを投入"
   task :seed do
     seeds = File.join(RuQuery::ROOT, "db", "seeds.rb")
     if File.exist?(seeds)
@@ -67,6 +77,7 @@ namespace :db do
   end
 end
 
+# `bundle exec rake test`（または `bundle exec rake`）で test/**/*_test.rb を一括実行
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.pattern = "test/**/*_test.rb"

@@ -1,5 +1,12 @@
 # frozen_string_literal: true
 
+# ==============================================================================
+# app.rb
+# ------------------------------------------------------------------------------
+# Sinatra アプリケーション本体（Sinatra::Base を継承したモジュラー形式）。
+# 各画面のルーティングは routes/*.rb に分割し、ファイル末尾で読み込んでいます。
+# ==============================================================================
+
 require_relative "config/environment"
 require "sinatra/base"
 require "json"
@@ -14,14 +21,19 @@ class RuQueryApp < Sinatra::Base
   set :port, ENV.fetch("RUQUERY_PORT", "4567").to_i
   set :show_exceptions, :after_handler if RuQuery.env == "development"
 
+  # 取り込み完了メッセージ（フラッシュ通知）用に Cookie セッションを有効化
+  # Rack 3 / rack-session 2 系ではシークレット文字列が 64 バイト以上必須
   enable :sessions
   set :session_secret, ENV.fetch("RUQUERY_SESSION_SECRET", "ruquery_local_session_secret_0123456789abcdef0123456789abcdef0123456789abcdef")
 
+  # ERB テンプレート内から呼べる共通ヘルパーメソッド
   helpers do
+    # HTML エスケープ（XSS 対策。ERB では <%= h(値) %> のように使う）
     def h(text)
       Rack::Utils.escape_html(text.to_s)
     end
 
+    # 数値を 3 桁カンマ区切りに整形（例: 123456.5 -> "123,456.5", 1000.0 -> "1,000"）
     def format_number(value)
       return "-" if value.nil?
 
@@ -32,6 +44,7 @@ class RuQueryApp < Sinatra::Base
       frac ? "#{formatted}.#{frac}" : formatted
     end
 
+    # フィルタ条件のハッシュを "?q=...&dataset=..." 形式のクエリ文字列へ変換
     def query_suffix(hash)
       clean = hash.reject { |_, v| v.nil? || v.to_s.empty? }
       return "" if clean.empty?
@@ -39,6 +52,7 @@ class RuQueryApp < Sinatra::Base
       "?#{URI.encode_www_form(clean)}"
     end
 
+    # ナビゲーションバーの現在地ハイライト判定
     def nav_active?(prefix)
       return request.path_info == "/" if prefix == "/"
 
@@ -46,6 +60,7 @@ class RuQueryApp < Sinatra::Base
     end
   end
 
+  # 疎通・バージョン確認用の軽量ヘルスチェック API
   get "/health" do
     content_type :json
     {
@@ -57,8 +72,11 @@ class RuQueryApp < Sinatra::Base
   end
 end
 
+# routes/ 配下の各ルート定義を読み込み、RuQueryApp クラスへルートを追加する
 Dir.glob(File.join(RuQuery::ROOT, "routes", "*.rb")).sort.each { |f| require f }
 
+# `bundle exec ruby app.rb` で直接実行された場合のみ Web サーバーを起動する
+# （テスト等から require された場合は起動しない）
 if __FILE__ == $PROGRAM_NAME
   RuQueryApp.run!
 end

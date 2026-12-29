@@ -1,5 +1,13 @@
 # frozen_string_literal: true
 
+# ==============================================================================
+# importers/metric_importer.rb
+# ------------------------------------------------------------------------------
+# CSV（UTF-8 / Shift_JIS）および Excel（.xlsx）を読み込んで Metric へ一括登録する Importer。
+# 日本語ヘッダ（日付・部署・金額 等）と英語ヘッダの両方を柔軟に吸収し、
+# 定義外の列はすべて metadata (JSON) として自動保存します。
+# ==============================================================================
+
 require "csv"
 require "date"
 require "json"
@@ -9,6 +17,7 @@ module Importers
   class MetricImporter < Base
     register "metric_csv_xlsx", label: "定期データ (CSV / Excel)"
 
+    # モデルの各カラムに対応するヘッダ名の別名リスト（先頭一致順に採用）
     HEADER_ALIASES = {
       recorded_on: %w[recorded_on date 日付 集計日 計上日 発生日 対象日],
       dataset_name: %w[dataset_name dataset データ種別 種別],
@@ -18,6 +27,7 @@ module Importers
       amount: %w[amount 金額 数値 件数 工数 値 実績]
     }.freeze
 
+    # SQLite へ一括挿入（insert_all!）する際の 1 チャンクあたり件数
     CHUNK_SIZE = 500
 
     protected
@@ -31,7 +41,7 @@ module Importers
       records = []
 
       rows.each_with_index do |raw_row, idx|
-        line_no = idx + 2
+        line_no = idx + 2 # 1 行目はヘッダなのでデータ行は 2 行目から
         normalized = normalize_row(raw_row, line_no: line_no, default_dataset: default_dataset)
         next if normalized.nil?
 
@@ -44,6 +54,8 @@ module Importers
 
       raise ImportError, "有効なデータ行が 0 件でした" if records.empty?
 
+      # ActiveRecord 6+ のバルクインサート `insert_all!` で高速に登録
+      # （1 件ずつ create! するより数千行の取り込みが圧倒的に速い）
       records.each_slice(CHUNK_SIZE) do |chunk|
         Metric.insert_all!(chunk)
       end
@@ -53,6 +65,7 @@ module Importers
 
     private
 
+    # 拡張子に応じて CSV / Excel パーサーを振り分ける
     def extract_rows
       ext = File.extname(file_name).downcase
       case ext
@@ -71,6 +84,7 @@ module Importers
       table.map(&:to_h)
     end
 
+    # Roo を使って Excel (.xlsx) の先頭シートを配列ハッシュへ変換
     def parse_xlsx
       spreadsheet = Roo::Excelx.new(file_path)
       sheet = spreadsheet.sheet(0)
@@ -87,6 +101,7 @@ module Importers
       rows
     end
 
+    # 1 行分の生ハッシュを Metric カラム + metadata ハッシュへ正規化する
     def normalize_row(raw_row, line_no:, default_dataset:)
       cleaned = {}
       raw_row.each do |k, v|
@@ -112,6 +127,7 @@ module Importers
 
       recorded_on = parse_date_value(mapped[:recorded_on], line_no)
       amount = parse_amount_value(mapped[:amount], line_no)
+      # マッピングされなかった余剰列はすべて metadata に残す
       extra = cleaned.reject { |k, _| used_keys.include?(k) }
 
       {
@@ -121,6 +137,7 @@ module Importers
         sub_category: mapped[:sub_category].to_s.strip,
         title: mapped[:title].to_s.strip,
         amount: amount,
+        # Metric モデル側で `serialize :metadata, coder: JSON` を宣言しているため Hash のまま渡す
         metadata: extra.empty? ? nil : extra
       }
     end
@@ -137,6 +154,7 @@ module Importers
       raise ImportError, "#{line_no}行目: 日付を解釈できません: #{str}"
     end
 
+    # カンマや通貨記号（¥・円）を取り除いて誤差の出ない BigDecimal へ変換
     def parse_amount_value(val, line_no)
       return BigDecimal(val.to_s) if val.is_a?(Numeric)
 

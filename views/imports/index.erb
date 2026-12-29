@@ -1,28 +1,28 @@
-<div class="level">
+<div class="level page-header">
   <div class="level-left">
     <div>
-      <h1 class="title is-3">データ取り込み</h1>
-      <p class="subtitle is-6">CSV（UTF-8 / Shift_JIS 自動判定）および Excel（.xlsx）を取り込み、バッチ単位で管理します。</p>
+      <h1 class="title is-4">データ取り込み</h1>
+      <p class="subtitle is-7 has-text-grey">CSV（UTF-8 / Shift_JIS 自動判定）および Excel（.xlsx）を取り込み、バッチ単位で管理します。</p>
     </div>
   </div>
 </div>
 
 <% if @flash_notice %>
-  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+  <div class="notification is-success is-light py-2 px-4"><%= h(@flash_notice) %></div>
 <% end %>
 <% if @flash_alert %>
-  <div class="notification is-danger is-light"><%= h(@flash_alert) %></div>
+  <div class="notification is-danger is-light py-2 px-4"><%= h(@flash_alert) %></div>
 <% end %>
 
 <div class="box">
-  <h2 class="title is-5">ファイルアップロード</h2>
+  <h2 class="title is-6 mb-3">ファイルアップロード</h2>
   <form action="/imports" method="post" enctype="multipart/form-data">
-    <div class="columns is-multiline">
+    <div class="columns is-variable is-3">
       <div class="column is-4">
         <div class="field">
-          <label class="label">取り込み形式（Importer）</label>
+          <label class="label is-small">取り込み形式（Importer）</label>
           <div class="control">
-            <div class="select is-fullwidth">
+            <div class="select is-small is-fullwidth">
               <select name="source_type">
                 <% @importers.each do |imp| %>
                   <option value="<%= h(imp[:key]) %>"><%= h(imp[:label]) %></option>
@@ -35,37 +35,37 @@
 
       <div class="column is-4">
         <div class="field">
-          <label class="label">データ種別名（任意・未指定時はファイル名等）</label>
+          <label class="label is-small">データ種別名（任意）</label>
           <div class="control">
-            <input class="input" type="text" name="dataset_name" placeholder="例: 売上実績 / 工数 / 問い合わせ">
+            <input class="input is-small" type="text" name="dataset_name" placeholder="未指定時はファイル名等（例: 売上実績）">
           </div>
         </div>
       </div>
 
       <div class="column is-4">
         <div class="field">
-          <label class="label">ファイル（.csv / .xlsx）</label>
+          <label class="label is-small">ファイル（.csv / .xlsx）</label>
           <div class="control">
-            <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
+            <input class="input is-small" type="file" name="file" accept=".csv,.xlsx" required>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="level">
+    <div class="level mt-1 mb-2">
       <div class="level-left">
-        <label class="checkbox">
+        <label class="checkbox is-size-7">
           <input type="checkbox" name="allow_duplicate" value="1">
           同一ファイル（SHA256 一致）の再取り込みを許可する
         </label>
       </div>
       <div class="level-right">
-        <button class="button is-primary" type="submit">取り込みを実行</button>
+        <button class="button is-primary is-small" type="submit">取り込みを実行</button>
       </div>
     </div>
   </form>
 
-  <p class="help mt-3">
+  <p class="help mt-2">
     対応ヘッダ例：<code>日付</code>（<code>recorded_on</code>）, <code>部署</code>（<code>category</code>）,
     <code>細分類</code>（<code>sub_category</code>）, <code>項目名</code>（<code>title</code>）,
     <code>金額</code>/<code>件数</code>（<code>amount</code>）。その他の列は <code>metadata</code>（JSON）に自動保存されます。
@@ -73,12 +73,12 @@
 </div>
 
 <div class="box">
-  <h2 class="title is-5">取り込み履歴</h2>
+  <h2 class="title is-6 mb-3">取り込み履歴</h2>
   <% if @batches.empty? %>
-    <p class="has-text-grey">まだ取り込み履歴がありません。上のフォームから CSV / Excel をアップロードするか、<code>bundle exec rake db:seed</code> でサンプルデータを投入してください。</p>
+    <p class="has-text-grey is-size-7">まだ取り込み履歴がありません。上のフォームから CSV / Excel をアップロードするか、<code>bundle exec rake db:seed</code> でサンプルデータを投入してください。</p>
   <% else %>
     <div class="table-container">
-      <table class="table is-fullwidth is-striped is-hoverable">
+      <table class="table is-fullwidth is-striped is-hoverable is-narrow">
         <thead>
           <tr>
             <th>ID</th>
@@ -94,20 +94,20 @@
         <tbody>
           <% @batches.each do |batch| %>
             <tr>
-              <td>#<%= batch.id %></td>
-              <td><%= batch.imported_at&.strftime("%Y-%m-%d %H:%M") %></td>
-              <td><strong><%= h(batch.file_name) %></strong></td>
-              <td><code><%= h(batch.source_type) %></code></td>
-              <td class="has-text-right"><%= format_number(batch.record_count) %></td>
-              <td>
+              <td class="is-nowrap">#<%= batch.id %></td>
+              <td class="is-nowrap is-family-monospace"><%= batch.imported_at&.strftime("%Y-%m-%d %H:%M") %></td>
+              <td class="is-nowrap"><strong><%= h(batch.file_name) %></strong></td>
+              <td class="is-nowrap"><code><%= h(batch.source_type) %></code></td>
+              <td class="has-text-right is-nowrap"><%= format_number(batch.record_count) %></td>
+              <td class="is-nowrap">
                 <% if batch.success? %>
-                  <span class="tag is-success is-light">success</span>
+                  <span class="tag is-success is-light is-small">success</span>
                 <% else %>
-                  <span class="tag is-danger is-light" title="<%= h(batch.error_message) %>">failed</span>
+                  <span class="tag is-danger is-light is-small" title="<%= h(batch.error_message) %>">failed</span>
                 <% end %>
               </td>
-              <td><code title="<%= h(batch.file_hash) %>"><%= h(batch.file_hash[0, 10]) %>…</code></td>
-              <td>
+              <td class="is-nowrap"><code title="<%= h(batch.file_hash) %>"><%= h(batch.file_hash[0, 10]) %>…</code></td>
+              <td class="is-nowrap">
                 <form action="/imports/<%= batch.id %>/delete" method="post"
                       onsubmit="return confirm('Batch #<%= batch.id %>（<%= h(batch.file_name) %>）と紐づくレコードを削除しますか？');">
                   <button class="button is-small is-danger is-outlined" type="submit">削除（ロールバック）</button>

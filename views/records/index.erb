@@ -1,14 +1,14 @@
-<div class="level">
+<div class="level page-header">
   <div class="level-left">
     <div>
-      <h1 class="title is-3">データ検索・エクスポート</h1>
-      <p class="subtitle is-6">ActiveRecord の <code>scope</code> で絞り込み、CSV / Excel 形式でそのまま資料へ転用できます。</p>
+      <h1 class="title is-4">データ検索・エクスポート</h1>
+      <p class="subtitle is-7 has-text-grey">ActiveRecord の <code>scope</code> で絞り込み、CSV / Excel 形式でそのまま資料へ転用できます。</p>
     </div>
   </div>
   <div class="level-right">
     <div class="buttons">
-      <a class="button is-info is-light" href="/records/export.csv<%= query_suffix(@filters) %>">CSV ダウンロード</a>
-      <a class="button is-success is-light" href="/records/export.xlsx<%= query_suffix(@filters) %>">Excel (.xlsx) ダウンロード</a>
+      <a class="button is-small is-primary is-light" href="/records/export.csv<%= query_suffix(@filters) %>">CSV ダウンロード</a>
+      <a class="button is-small is-primary is-outlined" href="/records/export.xlsx<%= query_suffix(@filters) %>">Excel (.xlsx) ダウンロード</a>
     </div>
   </div>
 </div>
@@ -92,12 +92,12 @@
         <tbody>
           <% @metrics.each do |m| %>
             <tr>
-              <td class="is-family-monospace"><%= m.recorded_on&.iso8601 %></td>
-              <td><span class="tag is-light"><%= h(m.dataset_name) %></span></td>
-              <td><%= h(m.category) %></td>
-              <td><%= h(m.sub_category) %></td>
+              <td class="is-family-monospace is-nowrap"><%= m.recorded_on&.iso8601 %></td>
+              <td class="is-nowrap"><span class="tag is-light is-small"><%= h(m.dataset_name) %></span></td>
+              <td class="is-nowrap"><%= h(m.category) %></td>
+              <td class="is-nowrap"><%= h(m.sub_category) %></td>
               <td><%= h(m.title) %></td>
-              <td class="has-text-right has-text-weight-semibold"><%= format_number(m.amount) %></td>
+              <td class="has-text-right has-text-weight-semibold is-nowrap"><%= format_number(m.amount) %></td>
               <td class="is-size-7 has-text-grey">
                 <% if m.metadata.is_a?(Hash) && m.metadata.any? %>
                   <%= h(m.metadata.map { |k, v| "#{k}: #{v}" }.join(" / ")) %>

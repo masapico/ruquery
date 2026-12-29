@@ -1,15 +1,24 @@
 # frozen_string_literal: true
 
+# ==============================================================================
+# routes/imports.rb
+# ------------------------------------------------------------------------------
+# ファイルアップロード取り込み（/imports）と履歴管理・バッチ単位削除のルーティング。
+# ==============================================================================
+
 class RuQueryApp < Sinatra::Base
+  # 取り込みフォーム ＆ 履歴一覧画面
   get "/imports" do
     @page_title = "データ取り込み"
     @importers = Importers::Base.options
     @batches = ImportBatch.recent.limit(100)
+    # session.delete で 1 回だけ表示するフラッシュメッセージを取り出す
     @flash_notice = session.delete(:flash_notice)
     @flash_alert = session.delete(:flash_alert)
     erb :"imports/index"
   end
 
+  # ファイルアップロードを受け取り、選択された Importer で取り込みを実行
   post "/imports" do
     upload = params[:file]
     unless upload.is_a?(Hash) && upload[:tempfile]
@@ -39,6 +48,7 @@ class RuQueryApp < Sinatra::Base
     redirect "/imports" unless response.redirect?
   end
 
+  # 取り込みバッチ単位での削除（ImportBatch の dependent: :destroy により明細も同時削除）
   post "/imports/:id/delete" do
     batch = ImportBatch.find_by(id: params[:id])
     if batch

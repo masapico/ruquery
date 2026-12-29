@@ -28,12 +28,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const diffEl = document.getElementById("summary-diff");
     if (summary.diff_rate === null || summary.diff_rate === undefined) {
       diffEl.textContent = "-";
-      diffEl.className = "title is-4";
+      diffEl.className = "title is-5";
     } else {
       const sign = summary.diff_rate > 0 ? "+" : "";
       diffEl.textContent = `${sign}${summary.diff_rate}%`;
       diffEl.className =
-        summary.diff_rate >= 0 ? "title is-4 has-text-success" : "title is-4 has-text-danger";
+        summary.diff_rate >= 0 ? "title is-5 has-text-success" : "title is-5 has-text-danger";
     }
   };
 
@@ -134,9 +134,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("#granularity-buttons button").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#granularity-buttons button").forEach((b) => {
-        b.classList.remove("is-link", "is-selected");
+        b.classList.remove("is-primary", "is-selected");
       });
-      btn.classList.add("is-link", "is-selected");
+      btn.classList.add("is-primary", "is-selected");
       state.granularity = btn.dataset.granularity;
       fetchAndRender();
     });
@@ -146,9 +146,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("#preset-buttons button").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#preset-buttons button").forEach((b) => {
-        b.classList.remove("is-link", "is-selected");
+        b.classList.remove("is-primary", "is-selected");
       });
-      btn.classList.add("is-link", "is-selected");
+      btn.classList.add("is-primary", "is-selected");
       state.preset = btn.dataset.preset;
       fetchAndRender();
     });
@@ -157,7 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Custom date inputs
   const onDateChange = () => {
     document.querySelectorAll("#preset-buttons button").forEach((b) => {
-      b.classList.remove("is-link", "is-selected");
+      b.classList.remove("is-primary", "is-selected");
     });
     state.preset = "custom";
     state.from = document.getElementById("filter-from").value;

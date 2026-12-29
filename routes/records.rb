@@ -1,8 +1,16 @@
 # frozen_string_literal: true
 
+# ==============================================================================
+# routes/records.rb
+# ------------------------------------------------------------------------------
+# 明細データの検索・ページネーション一覧（/records）と、
+# 現在の絞り込み条件をそのまま反映した CSV / Excel エクスポートのルーティング。
+# ==============================================================================
+
 class RuQueryApp < Sinatra::Base
   PER_PAGE = 50
 
+  # 絞り込み検索・一覧画面（ダッシュボードのグラフクリックからもここへ遷移する）
   get "/records" do
     @page_title = "データ検索"
     @filters = extract_record_filters(params)
@@ -21,6 +29,7 @@ class RuQueryApp < Sinatra::Base
     erb :"records/index"
   end
 
+  # 絞り込み結果を UTF-8 (BOM 付き) CSV としてダウンロード
   get "/records/export.csv" do
     filters = extract_record_filters(params)
     relation = Metric.filter(filters).chronological
@@ -31,6 +40,7 @@ class RuQueryApp < Sinatra::Base
     Services::MetricExporter.new(relation).to_csv
   end
 
+  # 絞り込み結果を Excel (.xlsx) としてダウンロード
   get "/records/export.xlsx" do
     filters = extract_record_filters(params)
     relation = Metric.filter(filters).chronological
@@ -43,6 +53,8 @@ class RuQueryApp < Sinatra::Base
 
   private
 
+  # クエリパラメータから空値を除いたフィルタ用ハッシュを組み立てる
+  # （Hash#compact は Ruby 2.4+ で導入された nil 値除去メソッド）
   def extract_record_filters(raw)
     {
       q: raw["q"].to_s.strip.presence,

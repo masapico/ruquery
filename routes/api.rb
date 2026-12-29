@@ -1,9 +1,17 @@
 # frozen_string_literal: true
 
+# ==============================================================================
+# routes/api.rb
+# ------------------------------------------------------------------------------
+# 動的グラフ更新用の軽量 JSON API。
+# ダッシュボードのボタンやチェックボックス操作時にページ再読み込みなしで呼ばれます。
+# ==============================================================================
+
 class RuQueryApp < Sinatra::Base
   get "/api/timeseries" do
     content_type :json
 
+    # ActiveRecord の scope をチェーンして対象レコードを絞り込み、集計サービスへ委譲
     relation = Metric.dataset(params[:dataset]).by_category(params[:category])
     aggregator = Services::TimeSeriesAggregator.new(
       relation,
