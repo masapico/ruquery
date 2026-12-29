@@ -9,7 +9,8 @@
 # ==============================================================================
 
 class Document < ActiveRecord::Base
-  DOC_TYPES = %w[pdf xlsx txt md csv note].freeze
+  DOC_TYPES = %w[pdf xlsx txt md csv tsv json note].freeze
+  MIRU_LOADABLE_TYPES = %w[csv xlsx tsv json].freeze
   UPLOADS_DIR = File.expand_path(File.join(RuQuery::ROOT, "db", "uploads"))
 
   belongs_to :import_batch, optional: true
@@ -80,6 +81,18 @@ class Document < ActiveRecord::Base
 
   def pdf_previewable?
     doc_type == "pdf" && stored_file?
+  end
+
+  def miru_loadable?
+    MIRU_LOADABLE_TYPES.include?(doc_type) && stored_file?
+  end
+
+  def miru_filename
+    base = File.basename(file_path.to_s.strip)
+    base = title.to_s.strip if base.empty?
+    base = "document_#{id}" if base.empty?
+    ext = ".#{doc_type}"
+    base.downcase.end_with?(ext) ? base : "#{base}#{ext}"
   end
 
   # 本文をページ（--- Page N ---）または Excel シート（[Sheet: ...]）単位に分割し、

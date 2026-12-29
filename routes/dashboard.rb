@@ -3,8 +3,7 @@
 # ==============================================================================
 # routes/dashboard.rb
 # ------------------------------------------------------------------------------
-# トップ画面（カスタマイズ可能なウィジェット型ダッシュボード: /）と
-# 従来のフル操作・時系列エクスプローラー（/explorer）、およびウィジェット管理ルート。
+# トップ画面（カスタマイズ可能なウィジェット型ダッシュボード: /）とウィジェット管理ルート。
 # ==============================================================================
 
 class RuQueryApp < Sinatra::Base
@@ -14,18 +13,9 @@ class RuQueryApp < Sinatra::Base
     DashboardWidget.seed_defaults! if !@edit_mode && DashboardWidget.count.zero?
 
     @widgets = DashboardWidget.ordered.to_a
-    @has_data = Metric.exists?
+    @has_data = Metric.exists? || ImportBatch.succeeded.exists?
 
     erb :dashboard
-  end
-
-  # 従来のフル操作・時系列エクスプローラー
-  get "/explorer" do
-    @page_title = "時系列エクスプローラー"
-    @datasets = Metric.datasets
-    @categories = Metric.categories
-    @has_data = Metric.exists?
-    erb :explorer
   end
 
   get "/widgets/new" do
@@ -134,13 +124,13 @@ class RuQueryApp < Sinatra::Base
     @topics = Topic.active.recent
     @snapshots = MiruSnapshot.recent.limit(100)
     @doc_tags = Document.all_tags
+    @importers = Importers::Base.options
   end
 
   def extract_widget_config(raw)
     cfg = {}
     %w[
-      dataset category preset metric_kind granularity
-      stacked moving_average compare_prev_year
+      dataset category preset metric_kind source_type
       status topic_id limit snapshot_id doc_type tag
     ].each do |key|
       val = raw["cfg_#{key}"].to_s.strip

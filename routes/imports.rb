@@ -13,7 +13,16 @@ class RuQueryApp < Sinatra::Base
   get "/imports" do
     @page_title = "データ取り込み"
     @importers = Importers::Base.options
-    @batches = ImportBatch.recent.limit(100)
+    @batches = ImportBatch.recent.limit(100).to_a
+    doc_batch_ids = @batches.select { |b| b.source_type == "document_file" }.map(&:id)
+    @batch_documents = doc_batch_ids.any? ? Document.where(import_batch_id: doc_batch_ids).index_by(&:import_batch_id) : {}
+
+    last_id = session.delete(:last_imported_batch_id)
+    @last_imported_batch = last_id ? ImportBatch.find_by(id: last_id) : nil
+    @last_imported_doc = if @last_imported_batch&.source_type == "document_file"
+                           @batch_documents[@last_imported_batch.id] || @last_imported_batch.documents.first
+                         end
+
     @running_batches = ImportBatch.in_progress.recent
     erb :"imports/index"
   end
@@ -41,6 +50,7 @@ class RuQueryApp < Sinatra::Base
                                "進捗はこの画面に表示されます。ほかの画面へ移動しても処理は続きます。"
     else
       batch = importer_class.new(upload[:tempfile].path, **options).run!
+      session[:last_imported_batch_id] = batch.id
       session[:flash_notice] = "「#{batch.file_name}」から #{batch.record_count} 件を取り込みました（Batch ##{batch.id}）。"
     end
   rescue Importers::DuplicateImportError => e

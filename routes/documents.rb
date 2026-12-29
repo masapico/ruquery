@@ -145,6 +145,8 @@ class RuQueryApp < Sinatra::Base
            when "pdf" then "application/pdf"
            when "xlsx" then "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
            when "csv" then "text/csv; charset=utf-8"
+           when "tsv" then "text/tab-separated-values; charset=utf-8"
+           when "json" then "application/json; charset=utf-8"
            else "text/plain; charset=utf-8"
            end
 

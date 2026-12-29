@@ -44,8 +44,8 @@
       </div>
     </div>
 
-    <!-- 1. KPI / 時系列グラフ 共通設定 -->
-    <div data-cfg-for="kpi_metric timeseries_chart" class="rq-note-box rq-mb-3">
+    <!-- 1. KPI 指標設定 -->
+    <div data-cfg-for="kpi_metric" class="rq-note-box rq-mb-3">
       <div class="rq-form-row">
         <div class="rq-field rq-field--md">
           <label class="rq-label" for="cfg-ds">データ種別</label>
@@ -92,7 +92,7 @@
           </span>
         </div>
 
-        <div class="rq-field rq-field--sm" data-cfg-for="kpi_metric">
+        <div class="rq-field rq-field--sm">
           <label class="rq-label" for="cfg-mk">表示する指標</label>
           <span class="dads-select rq-select-full">
             <span class="dads-select__control">
@@ -105,41 +105,24 @@
             </span>
           </span>
         </div>
-
-        <div class="rq-field rq-field--sm" data-cfg-for="timeseries_chart">
-          <label class="rq-label" for="cfg-gran">粒度</label>
-          <span class="dads-select rq-select-full">
-            <span class="dads-select__control">
-              <select class="dads-select__select" data-size="sm" id="cfg-gran" name="cfg_granularity">
-                <option value="day" <%= "selected" if (cfg["granularity"] || "day") == "day" %>>日別</option>
-                <option value="week" <%= "selected" if cfg["granularity"] == "week" %>>週別</option>
-                <option value="month" <%= "selected" if cfg["granularity"] == "month" %>>月別</option>
-              </select>
-              <%= dads_select_chevron %>
-            </span>
-          </span>
-        </div>
       </div>
+    </div>
 
-      <div class="rq-checks rq-mt-3" data-cfg-for="timeseries_chart">
-        <label class="dads-checkbox" data-size="sm">
-          <span class="dads-checkbox__checkbox">
-            <input class="dads-checkbox__input" type="checkbox" name="cfg_stacked" value="1" <%= "checked" if cfg["stacked"] == "1" %>>
+    <!-- 1b. 最近の取り込みデータ設定 -->
+    <div data-cfg-for="recent_imports" class="rq-note-box rq-mb-3">
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="cfg-source-type">取り込み形式の絞り込み（任意）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="cfg-source-type" name="cfg_source_type">
+              <option value="">すべて</option>
+              <% @importers.each do |imp| %>
+                <option value="<%= h(imp[:key]) %>" <%= "selected" if cfg["source_type"] == imp[:key] %>><%= h(imp[:label]) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
           </span>
-          <span class="dads-checkbox__label">カテゴリ別積み上げ</span>
-        </label>
-        <label class="dads-checkbox" data-size="sm">
-          <span class="dads-checkbox__checkbox">
-            <input class="dads-checkbox__input" type="checkbox" name="cfg_moving_average" value="1" <%= "checked" if cfg["moving_average"] == "1" %>>
-          </span>
-          <span class="dads-checkbox__label">移動平均線</span>
-        </label>
-        <label class="dads-checkbox" data-size="sm">
-          <span class="dads-checkbox__checkbox">
-            <input class="dads-checkbox__input" type="checkbox" name="cfg_compare_prev_year" value="1" <%= "checked" if cfg["compare_prev_year"] == "1" %>>
-          </span>
-          <span class="dads-checkbox__label">前年同期比較</span>
-        </label>
+        </span>
       </div>
     </div>
 
@@ -230,7 +213,7 @@
     </div>
 
     <!-- 5. 表示件数（一覧系ウィジェット共通） -->
-    <div data-cfg-for="tasks_list topics_summary recent_documents" class="rq-field rq-field--sm rq-mb-3">
+    <div data-cfg-for="recent_imports tasks_list topics_summary recent_documents" class="rq-field rq-field--sm rq-mb-3">
       <label class="rq-label" for="cfg-limit">最大表示件数</label>
       <input class="dads-input-text__input rq-input-full" data-size="sm" id="cfg-limit" type="number" name="cfg_limit"
              min="1" max="20" value="<%= h(cfg['limit'].presence || '5') %>">

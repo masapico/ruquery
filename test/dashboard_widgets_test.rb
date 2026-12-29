@@ -27,18 +27,28 @@ class DashboardWidgetsTest < Minitest::Test
     )
   end
 
-  def test_default_widgets_seed_on_first_visit_and_explorer_works
+  def test_default_widgets_seed_on_first_visit_and_recent_imports_link_to_miru
     assert_equal 0, DashboardWidget.count
+    batch = ImportBatch.create!(
+      source_type: "metric_csv_xlsx",
+      file_name: "recent_sales.csv",
+      file_hash: "recent_hash",
+      record_count: 3,
+      status: "success",
+      imported_at: Time.current
+    )
 
     get "/"
     assert last_response.ok?
     assert_equal 4, DashboardWidget.count
-    assert_includes last_response.body, "時系列トレンド（全体・直近3ヶ月）"
+    assert_includes DashboardWidget.ordered.pluck(:widget_type), "recent_imports"
+    assert_includes last_response.body, "最近の取り込みデータ"
+    assert_includes last_response.body, "recent_sales.csv"
+    assert_includes last_response.body, "/miru/?batch_id=#{batch.id}"
     assert_includes last_response.body, "Next タスク"
 
     get "/explorer"
-    assert last_response.ok?
-    assert_includes last_response.body, "timeseries-chart"
+    assert_equal 404, last_response.status
   end
 
   def test_create_render_reorder_toggle_width_and_delete_all_widget_types
@@ -49,6 +59,14 @@ class DashboardWidgetsTest < Minitest::Test
       record_count: 1,
       status: "success",
       imported_at: Time.current
+    )
+    Metric.create!(
+      import_batch: batch,
+      dataset_name: "売上実績",
+      recorded_on: Date.new(2026, 11, 20),
+      category: "営業部",
+      title: "前月契約",
+      amount: 160_000
     )
     Metric.create!(
       import_batch: batch,
@@ -84,11 +102,13 @@ class DashboardWidgetsTest < Minitest::Test
     assert last_response.redirect?
     snap_w = DashboardWidget.last
 
-    # ダッシュボードに両方描画されること
+    # ダッシュボードに両方描画されること（KPI は前期比 +100% と Miru 分析リンク付き）
     get "/"
     assert last_response.ok?
     assert_includes last_response.body, "営業部 売上KPI"
     assert_includes last_response.body, "320,000"
+    assert_includes last_response.body, "+100.0%"
+    assert_includes last_response.body, "Miru で分析 →"
     assert_includes last_response.body, "注目スナップショット"
     assert_includes last_response.body, "注目スパイク"
 

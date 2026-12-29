@@ -3,35 +3,85 @@
 # ==============================================================================
 # routes/api.rb
 # ------------------------------------------------------------------------------
-# ダッシュボードおよび `/miru/` 連携ブリッジ向けの軽量 JSON API。
+# ダッシュボード・ログビューアおよび `/miru/` 連携ブリッジ向けの軽量 JSON API。
 # ==============================================================================
 
 class RuQueryApp < Sinatra::Base
-  get "/api/timeseries" do
-    content_type :json
-
-    # ActiveRecord の scope をチェーンして対象レコードを絞り込み、集計サービスへ委譲
-    relation = Metric.dataset(params[:dataset]).by_category(params[:category])
-    aggregator = Services::TimeSeriesAggregator.new(
-      relation,
-      granularity: params[:granularity].presence || "day",
-      preset: params[:preset].presence || "90d",
-      from: params[:from],
-      to: params[:to],
-      stacked: params[:stacked] == "1" || params[:stacked] == "true",
-      moving_average: params[:moving_average] == "1" || params[:moving_average] == "true",
-      compare_prev_year: params[:compare_prev_year] == "1" || params[:compare_prev_year] == "true"
-    )
-
-    aggregator.call.to_json
-  end
-
-  # `/miru/` 連携バー用のデータセット・カテゴリ一覧
+  # `/miru/` 連携バー用のデータセット・カテゴリ一覧（後方互換）
   get "/api/datasets" do
     content_type :json
     {
       datasets: Metric.datasets,
       categories: Metric.categories(params[:dataset].presence)
+    }.to_json
+  end
+
+  # `/miru/` の統合セレクタおよび初期パネル向けに取り込み済みデータ一覧を返す
+  get "/api/miru/sources" do
+    content_type :json
+
+    datasets = Metric.group(:dataset_name)
+                     .order(:dataset_name)
+                     .pluck(:dataset_name, Arel.sql("COUNT(*)"), Arel.sql("MIN(recorded_on)"), Arel.sql("MAX(recorded_on)"))
+                     .map do |name, count, min_d, max_d|
+      {
+        name: name,
+        count: count.to_i,
+        from: min_d.respond_to?(:iso8601) ? min_d.iso8601 : min_d&.to_s,
+        to: max_d.respond_to?(:iso8601) ? max_d.iso8601 : max_d&.to_s
+      }
+    end
+
+    metric_batch_records = ImportBatch.where(source_type: "metric_csv_xlsx").succeeded.recent.limit(30).to_a
+    metric_batch_datasets = if metric_batch_records.any?
+                              Metric.where(import_batch_id: metric_batch_records.map(&:id))
+                                    .group(:import_batch_id)
+                                    .pluck(:import_batch_id, Arel.sql("MIN(dataset_name)"))
+                                    .to_h
+                            else
+                              {}
+                            end
+    metric_batches = metric_batch_records.map do |b|
+      {
+        id: b.id,
+        file_name: b.file_name,
+        dataset_name: metric_batch_datasets[b.id].to_s,
+        record_count: b.record_count.to_i,
+        imported_at: b.imported_at&.iso8601
+      }
+    end
+
+    log_batches = ImportBatch.where(source_type: "app_log").succeeded.recent.limit(30).map do |b|
+      {
+        id: b.id,
+        file_name: b.file_name,
+        record_count: b.record_count.to_i,
+        imported_at: b.imported_at&.iso8601
+      }
+    end
+
+    documents = Document.where(doc_type: Document::MIRU_LOADABLE_TYPES)
+                        .where.not(stored_file_path: "")
+                        .recent
+                        .limit(60)
+                        .select(&:stored_file?)
+                        .first(30)
+                        .map do |d|
+      {
+        id: d.id,
+        title: d.title,
+        doc_type: d.doc_type,
+        file_name: d.miru_filename,
+        reference_date: d.reference_date&.iso8601
+      }
+    end
+
+    {
+      datasets: datasets,
+      metric_batches: metric_batches,
+      log_batches: log_batches,
+      total_log_count: LogEntry.count,
+      documents: documents
     }.to_json
   end
 
@@ -42,6 +92,7 @@ class RuQueryApp < Sinatra::Base
       q: params[:q].to_s.strip.presence,
       dataset: params[:dataset].to_s.strip.presence,
       category: params[:category].to_s.strip.presence,
+      batch_id: params[:batch_id].to_i.positive? ? params[:batch_id].to_i : nil,
       from: params[:from].to_s.strip.presence,
       to: params[:to].to_s.strip.presence
     }.compact
@@ -165,9 +216,11 @@ class RuQueryApp < Sinatra::Base
 
     filters = (snap.source_filters.is_a?(Hash) ? snap.source_filters.dup : {})
     filters["dataset"] = snap.source_dataset if snap.source_dataset.present?
-    # 最新追従時は終了日（to）を外して、保存時点より後のデータも含める
+    # 最新追従時は終了日（to）とバッチ固定（batch_id）を外して、保存時点より後のデータも含める
     filters.delete("to")
     filters.delete(:to)
+    filters.delete("batch_id")
+    filters.delete(:batch_id)
 
     relation = Metric.filter(filters).chronological
     latest_json = Services::MetricExporter.new(relation).to_miru_json
@@ -313,6 +366,23 @@ class RuQueryApp < Sinatra::Base
         tags: d.tags
       }
     end.to_json
+  end
+
+  # Miru 連携用の単一資料メタデータ取得（/api/documents/search より後に定義）
+  get "/api/documents/:id" do
+    content_type :json
+    doc = Document.find_by(id: params[:id])
+    halt 404, { error: "Document not found" }.to_json unless doc
+
+    {
+      id: doc.id,
+      title: doc.title,
+      doc_type: doc.doc_type,
+      file_name: doc.miru_filename,
+      reference_date: doc.reference_date&.iso8601,
+      miru_loadable: doc.miru_loadable?,
+      raw_url: doc.stored_file? ? "/documents/#{doc.id}/raw" : nil
+    }.to_json
   end
 
   get "/api/topics" do

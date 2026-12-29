@@ -4,14 +4,14 @@
 # models/dashboard_widget.rb
 # ------------------------------------------------------------------------------
 # トップ画面（/）のカスタマイズ可能なウィジェット設定モデル。
-# 6 種類のウィジェット（KPI 指標・時系列グラフ・GTD タスク・進行中プロジェクト・
+# 6 種類のウィジェット（最近の取り込みデータ・KPI 指標・GTD タスク・進行中プロジェクト・
 # ピン留め Miru グラフ・最近の資料）を config (JSON) で柔軟に構成します。
 # ==============================================================================
 
 class DashboardWidget < ActiveRecord::Base
   WIDGET_TYPES = %w[
+    recent_imports
     kpi_metric
-    timeseries_chart
     tasks_list
     topics_summary
     pinned_snapshot
@@ -19,8 +19,8 @@ class DashboardWidget < ActiveRecord::Base
   ].freeze
 
   TYPE_LABELS = {
+    "recent_imports" => "最近の取り込みデータ",
     "kpi_metric" => "KPI 指標カード",
-    "timeseries_chart" => "時系列グラフ",
     "tasks_list" => "GTD タスク一覧",
     "topics_summary" => "進行中プロジェクト",
     "pinned_snapshot" => "ピン留めグラフ (Miru)",
@@ -44,11 +44,11 @@ class DashboardWidget < ActiveRecord::Base
 
     defaults = [
       {
-        title: "時系列トレンド（全体・直近3ヶ月）",
-        widget_type: "timeseries_chart",
+        title: "最近の取り込みデータ",
+        widget_type: "recent_imports",
         width: "full",
         position: 1,
-        config: { "granularity" => "day", "preset" => "90d", "moving_average" => "1" }
+        config: { "limit" => 6 }
       },
       {
         title: "Next タスク",
@@ -111,42 +111,55 @@ class DashboardWidget < ActiveRecord::Base
 
   def kpi_data
     relation = Metric.dataset(cfg["dataset"]).by_category(cfg["category"])
-    agg = Services::TimeSeriesAggregator.new(
-      relation,
-      granularity: "day",
-      preset: cfg["preset"].presence || "30d"
-    ).call
+    preset = cfg["preset"].presence || "30d"
+    anchor = relation.maximum(:recorded_on) || Date.today
+    min_date = relation.minimum(:recorded_on) || (anchor - 29)
 
-    summary = agg[:summary]
+    to_date = anchor
+    from_date = case preset
+                when "30d" then anchor - 29
+                when "90d" then anchor - 89
+                when "1y"  then (anchor << 12) + 1
+                when "all" then min_date
+                else anchor - 29
+                end
+    from_date, to_date = to_date, from_date if from_date > to_date
+
+    scoped = relation.in_period(from_date, to_date)
+    count = scoped.count
+    total = scoped.sum(:amount).to_f.round(2)
+    average = count.positive? ? (total / count).round(2) : 0.0
+
+    span_days = (to_date - from_date).to_i + 1
+    prev_to = from_date - 1
+    prev_from = prev_to - span_days + 1
+    prev_total = relation.in_period(prev_from, prev_to).sum(:amount).to_f.round(2)
+    diff_rate = prev_total.zero? ? nil : (((total - prev_total) / prev_total) * 100.0).round(1)
+
     kind = cfg["metric_kind"].presence || "sum"
     main_value, unit = case kind
-                       when "count" then [summary[:total_count], "件"]
-                       when "avg"   then [summary[:average_amount], "（平均）"]
-                       else [summary[:total_amount], ""]
+                       when "count" then [count, "件"]
+                       when "avg"   then [average, "（平均）"]
+                       else [total, ""]
                        end
 
     {
       main_value: main_value,
       unit: unit,
-      count: summary[:total_count],
-      total: summary[:total_amount],
-      average: summary[:average_amount],
-      diff_rate: summary[:diff_rate],
-      from: agg[:from],
-      to: agg[:to]
+      count: count,
+      total: total,
+      average: average,
+      diff_rate: diff_rate,
+      from: from_date.iso8601,
+      to: to_date.iso8601
     }
   end
 
-  def timeseries_query_params
-    {
-      dataset: cfg["dataset"].presence,
-      category: cfg["category"].presence,
-      granularity: cfg["granularity"].presence || "day",
-      preset: cfg["preset"].presence || "90d",
-      stacked: cfg["stacked"] == "1" ? "1" : nil,
-      moving_average: cfg["moving_average"] == "1" ? "1" : nil,
-      compare_prev_year: cfg["compare_prev_year"] == "1" ? "1" : nil
-    }.compact
+  def resolved_imports
+    limit = cfg["limit"].blank? ? 6 : [[cfg["limit"].to_i, 1].max, 20].min
+    rel = ImportBatch.succeeded.recent
+    rel = rel.where(source_type: cfg["source_type"]) if cfg["source_type"].present?
+    rel.limit(limit)
   end
 
   def resolved_tasks

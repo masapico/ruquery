@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290010) do
+ActiveRecord::Schema[8.1].define(version: 202612290011) do
   create_table "dashboard_widgets", force: :cascade do |t|
     t.string "title", null: false
     t.string "widget_type", null: false

@@ -339,10 +339,17 @@
             <span class="rq-text-xs rq-text-muted">（<%= format_number(b.record_count) %> 件 / <%= b.imported_at&.strftime("%Y-%m-%d %H:%M") %>）</span>
           </div>
           <div class="rq-actions">
+            <% doc = @batch_documents[b.id] %>
+            <% miru_href = b.miru_url(preloaded_doc: doc) %>
+            <% if miru_href %>
+              <a class="dads-button" data-type="solid-fill" data-size="sm" href="<%= h(miru_href) %>">Miru で開く</a>
+            <% end %>
             <% if b.source_type == "app_log" %>
               <a class="dads-button" data-type="outline" data-size="sm" href="/logs?batch_id=<%= b.id %>">ログを見る</a>
             <% elsif b.source_type == "metric_csv_xlsx" %>
-              <a class="dads-button" data-type="outline" data-size="sm" href="/records">データを見る</a>
+              <a class="dads-button" data-type="outline" data-size="sm" href="/records?batch_id=<%= b.id %>">データを見る</a>
+            <% elsif b.source_type == "document_file" && doc %>
+              <a class="dads-button" data-type="outline" data-size="sm" href="/documents/<%= doc.id %>">資料を見る</a>
             <% end %>
             <form action="/topics/<%= @topic.id %>/items/remove" method="post" style="display: inline;">
               <input type="hidden" name="item_type" value="ImportBatch">

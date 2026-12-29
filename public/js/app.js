@@ -261,16 +261,17 @@
       let timerId = null;
       let stopped = false;
 
-      const setMessageWithLink = (text, url, linkLabel) => {
+      const setMessageWithLinks = (text, links) => {
         if (!msgEl) return;
         msgEl.textContent = text;
-        if (url) {
+        (links || []).forEach(({ url, label }) => {
+          if (!url) return;
           msgEl.appendChild(document.createTextNode(" "));
           const link = document.createElement("a");
           link.href = url;
-          link.textContent = linkLabel;
+          link.textContent = label;
           msgEl.appendChild(link);
-        }
+        });
       };
 
       const poll = async () => {
@@ -302,10 +303,12 @@
             if (data.status === "success") {
               if (bar) bar.classList.add("is-success");
               if (pctEl) pctEl.textContent = "完了";
-              setMessageWithLink(
+              setMessageWithLinks(
                 `完了しました（${Number(data.record_count || 0).toLocaleString()} 件）。まもなく一覧を更新します…`,
-                data.result_url,
-                "結果を見る"
+                [
+                  { url: data.miru_url, label: "Miru で開く" },
+                  { url: data.result_url, label: "結果を見る" }
+                ]
               );
               onJobFinished(false);
             } else {

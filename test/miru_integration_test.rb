@@ -158,4 +158,186 @@ class MiruIntegrationTest < Minitest::Test
     assert last_response.redirect?
     assert_equal 0, MiruSnapshot.count
   end
+
+  def test_metric_batch_filter_and_latest_strips_batch_id
+    other_batch = ImportBatch.create!(
+      source_type: "metric_csv_xlsx",
+      file_name: "sales_dec.csv",
+      file_hash: "other_batch_hash",
+      record_count: 1,
+      status: "success",
+      imported_at: Time.current
+    )
+    Metric.create!(
+      import_batch: other_batch,
+      dataset_name: "売上実績",
+      recorded_on: Date.new(2026, 12, 28),
+      category: "開発部",
+      title: "追加案件",
+      amount: 500_000
+    )
+
+    assert_equal 2, Metric.by_batch(@batch.id).count
+    assert_equal 1, Metric.by_batch(other_batch.id).count
+
+    get "/api/records.json", batch_id: other_batch.id
+    assert last_response.ok?
+    rows = JSON.parse(last_response.body)
+    assert_equal 1, rows.size
+    assert_equal "追加案件", rows.first["項目名"]
+
+    snap = MiruSnapshot.create!(
+      title: "バッチ起点グラフ",
+      source_dataset: "売上実績",
+      source_filters: { "dataset" => "売上実績", "batch_id" => @batch.id.to_s },
+      miru_json: sample_miru_json
+    )
+
+    get "/api/snapshots/#{snap.id}/latest"
+    assert last_response.ok?
+    latest = JSON.parse(last_response.body)
+    assert_equal 3, latest["record_count"]
+  end
+
+  def test_miru_sources_api_documents_api_and_raw_mime_types
+    log_batch = ImportBatch.create!(
+      source_type: "app_log",
+      file_name: "app.log",
+      file_hash: "log_src_hash",
+      record_count: 1,
+      status: "success",
+      imported_at: Time.current
+    )
+    LogEntry.create!(
+      import_batch: log_batch,
+      occurred_at: Time.current,
+      level: "INFO",
+      component: "api",
+      message: "ok"
+    )
+
+    csv_doc = nil
+    tsv_doc = nil
+    json_doc = nil
+    pdf_doc = nil
+    note_doc = Document.create!(title: "手書きメモ", doc_type: "note", body_text: "メモ本文")
+
+    Dir.mktmpdir do |dir|
+      csv_path = File.join(dir, "table.csv")
+      File.write(csv_path, "col1,col2\na,1\n", encoding: "UTF-8")
+      imp_csv = Importers::DocumentImporter.new(csv_path, file_name: "table.csv", title: "一般CSV表")
+      imp_csv.run!
+      csv_doc = imp_csv.created_document
+
+      tsv_path = File.join(dir, "table.tsv")
+      File.write(tsv_path, "col1\tcol2\na\t1\n", encoding: "UTF-8")
+      imp_tsv = Importers::DocumentImporter.new(tsv_path, file_name: "table.tsv", title: "一般TSV表")
+      imp_tsv.run!
+      tsv_doc = imp_tsv.created_document
+
+      json_path = File.join(dir, "table.json")
+      File.write(json_path, JSON.generate([{ "k" => "v" }]), encoding: "UTF-8")
+      imp_json = Importers::DocumentImporter.new(json_path, file_name: "table.json", title: "JSON配列")
+      imp_json.run!
+      json_doc = imp_json.created_document
+
+      # 最小のテキスト資料（pdf_doc の代わりに miru_loadable? == false を確認）
+      txt_path = File.join(dir, "memo.txt")
+      File.write(txt_path, "hello text", encoding: "UTF-8")
+      imp_txt = Importers::DocumentImporter.new(txt_path, file_name: "memo.txt", title: "テキスト資料")
+      imp_txt.run!
+      pdf_doc = imp_txt.created_document
+
+      get "/api/miru/sources"
+      assert last_response.ok?
+      sources = JSON.parse(last_response.body)
+      assert_equal 1, sources["datasets"].size
+      assert_equal 2, sources["datasets"].first["count"]
+      assert_equal 1, sources["metric_batches"].size
+      assert_equal 1, sources["log_batches"].size
+      assert_equal 1, sources["total_log_count"]
+
+      doc_ids = sources["documents"].map { |d| d["id"] }
+      assert_includes doc_ids, csv_doc.id
+      assert_includes doc_ids, tsv_doc.id
+      assert_includes doc_ids, json_doc.id
+      refute_includes doc_ids, pdf_doc.id
+      refute_includes doc_ids, note_doc.id
+
+      get "/api/documents/#{tsv_doc.id}"
+      assert last_response.ok?
+      meta = JSON.parse(last_response.body)
+      assert_equal true, meta["miru_loadable"]
+      assert_equal "/documents/#{tsv_doc.id}/raw", meta["raw_url"]
+      assert_equal "table.tsv", meta["file_name"]
+
+      get "/api/documents/999999"
+      assert_equal 404, last_response.status
+      assert_includes last_response.content_type, "application/json"
+
+      get "/documents/#{tsv_doc.id}/raw"
+      assert last_response.ok?
+      assert_includes last_response.content_type, "text/tab-separated-values"
+
+      get "/documents/#{json_doc.id}/raw"
+      assert last_response.ok?
+      assert_includes last_response.content_type, "application/json"
+
+      # /documents 一覧・詳細の「Miru で開く」ボタン
+      get "/documents"
+      assert last_response.ok?
+      assert_includes last_response.body, "/miru/?source=document&amp;document_id=#{csv_doc.id}"
+      refute_includes last_response.body, "/miru/?source=document&amp;document_id=#{pdf_doc.id}"
+      refute_includes last_response.body, "/miru/?source=document&amp;document_id=#{note_doc.id}"
+
+      get "/documents/#{csv_doc.id}"
+      assert last_response.ok?
+      assert_includes last_response.body, "/miru/?source=document&amp;document_id=#{csv_doc.id}"
+
+      get "/documents/#{pdf_doc.id}"
+      assert last_response.ok?
+      refute_includes last_response.body, "Miru で開く"
+
+      # /imports 履歴の「Miru で開く」リンク
+      get "/imports"
+      assert last_response.ok?
+      assert_includes last_response.body, "/miru/?batch_id=#{@batch.id}"
+      assert_includes last_response.body, "/miru/?source=logs&amp;batch_id=#{log_batch.id}"
+      assert_includes last_response.body, "/miru/?source=document&amp;document_id=#{csv_doc.id}"
+      refute_includes last_response.body, "/miru/?source=document&amp;document_id=#{pdf_doc.id}"
+
+      # /topics/:id の関連バッチに「Miru で開く」と batch_id 付きリンクが出ること
+      topic = Topic.create!(title: "連携確認プロジェクト")
+      topic.attach!(@batch)
+      topic.attach!(log_batch)
+      topic.attach!(csv_doc.import_batch)
+
+      get "/topics/#{topic.id}"
+      assert last_response.ok?
+      assert_includes last_response.body, "/miru/?batch_id=#{@batch.id}"
+      assert_includes last_response.body, "/records?batch_id=#{@batch.id}"
+      assert_includes last_response.body, "/miru/?source=logs&amp;batch_id=#{log_batch.id}"
+      assert_includes last_response.body, "/miru/?source=document&amp;document_id=#{csv_doc.id}"
+
+      # cleanup created docs (removes stored files)
+      [csv_doc, tsv_doc, json_doc, pdf_doc].each(&:destroy!)
+    end
+  end
+
+  def test_sync_import_shows_quick_open_miru_card
+    Tempfile.create(["quick", ".csv"]) do |f|
+      f.write("日付,部署,項目名,金額\n2026-12-20,営業部,即開案件,42000\n")
+      f.flush
+      upload = Rack::Test::UploadedFile.new(f.path, "text/csv", false, original_filename: "quick.csv")
+      post "/imports", file: upload, source_type: "metric_csv_xlsx"
+      assert last_response.redirect?
+    end
+
+    new_batch = ImportBatch.recent.first
+    follow_redirect!
+    assert last_response.ok?
+    assert_includes last_response.body, "取り込み完了:"
+    assert_includes last_response.body, "/miru/?batch_id=#{new_batch.id}"
+    assert_includes last_response.body, "/records?batch_id=#{new_batch.id}"
+  end
 end

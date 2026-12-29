@@ -30,10 +30,9 @@ class SmokeTest < Minitest::Test
     %w[
       /miru/vendor/dads/global.css
       /miru/vendor/dads/components/button/button.css
-      /miru/vendor/chartjs/hammer.min.js
       /vendor/chart.umd.min.js
-      /vendor/chartjs-plugin-zoom.min.js
-      /js/timeseries.js
+      /js/logs_viewer.js
+      /js/ruquery_miru_bridge.js
     ].each do |asset|
       get asset
       assert last_response.ok?, "Expected 200 for #{asset}, got #{last_response.status}"

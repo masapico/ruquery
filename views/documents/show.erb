@@ -17,6 +17,9 @@
     </p>
   </div>
   <div class="rq-actions">
+    <% if @document.miru_loadable? %>
+      <a class="dads-button" data-type="solid-fill" data-size="sm" href="/miru/?source=document&amp;document_id=<%= @document.id %>">Miru で開く</a>
+    <% end %>
     <% if @document.stored_file? %>
       <a class="dads-button" data-type="outline" data-size="sm" href="/documents/<%= @document.id %>/raw#page=<%= @pdf_page %>" target="_blank" rel="noopener">原本を別タブで開く</a>
     <% end %>

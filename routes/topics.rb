@@ -48,7 +48,9 @@ class RuQueryApp < Sinatra::Base
     @done_tasks = @topic.tasks.by_status("done").order(completed_at: :desc).limit(20)
     @snapshots = @topic.snapshots
     @documents = @topic.documents
-    @import_batches = @topic.import_batches
+    @import_batches = @topic.import_batches.to_a
+    doc_batch_ids = @import_batches.select { |b| b.source_type == "document_file" }.map(&:id)
+    @batch_documents = doc_batch_ids.any? ? Document.where(import_batch_id: doc_batch_ids).index_by(&:import_batch_id) : {}
 
     # 追加プルダウン用の候補（未登録のもの）
     attached_snap_ids = @topic.topic_items.where(item_type: "MiruSnapshot").pluck(:item_id)

@@ -53,6 +53,34 @@ class ImportBatch < ActiveRecord::Base
     status == "pending"
   end
 
+  def result_url(preloaded_doc: :unset)
+    return nil unless success?
+
+    case source_type
+    when "app_log"
+      "/logs?batch_id=#{id}"
+    when "document_file"
+      doc = preloaded_doc == :unset ? documents.first : preloaded_doc
+      doc ? "/documents/#{doc.id}" : "/documents"
+    else
+      "/records?batch_id=#{id}"
+    end
+  end
+
+  def miru_url(preloaded_doc: :unset)
+    return nil unless success?
+
+    case source_type
+    when "app_log"
+      "/miru/?source=logs&batch_id=#{id}"
+    when "document_file"
+      doc = preloaded_doc == :unset ? documents.first : preloaded_doc
+      doc&.miru_loadable? ? "/miru/?source=document&document_id=#{doc.id}" : nil
+    when "metric_csv_xlsx"
+      "/miru/?batch_id=#{id}"
+    end
+  end
+
   private
 
   def cleanup_log_search_entries

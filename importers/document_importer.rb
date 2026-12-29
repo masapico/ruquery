@@ -14,7 +14,7 @@ require "roo"
 
 module Importers
   class DocumentImporter < Base
-    register "document_file", label: "資料ファイル (PDF / Excel / テキスト / Markdown)",
+    register "document_file", label: "資料・表ファイル (PDF / Excel / CSV / TSV / JSON / テキスト)",
                               extensions: %w[.pdf .txt .md .markdown], sort_order: 20
 
     SUPPORTED_EXTS = {
@@ -23,7 +23,9 @@ module Importers
       ".txt" => "txt",
       ".md" => "md",
       ".markdown" => "md",
-      ".csv" => "csv"
+      ".csv" => "csv",
+      ".tsv" => "tsv",
+      ".json" => "json"
     }.freeze
 
     attr_reader :doc_title, :reference_date, :tags, :original_path, :created_document
@@ -44,7 +46,7 @@ module Importers
       ext = File.extname(file_name).downcase
       doc_type = SUPPORTED_EXTS[ext]
       unless doc_type
-        raise ImportError, "未対応の資料形式です: #{ext}（.pdf / .xlsx / .txt / .md / .csv を指定してください）"
+        raise ImportError, "未対応の資料形式です: #{ext}（.pdf / .xlsx / .csv / .tsv / .json / .txt / .md を指定してください）"
       end
 
       report_progress("本文を抽出しています")

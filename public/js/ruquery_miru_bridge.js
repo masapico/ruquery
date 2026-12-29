@@ -12,10 +12,14 @@
   "use strict";
 
   const bridgeState = {
+    sources: { datasets: [], metric_batches: [], log_batches: [], total_log_count: 0, documents: [] },
     datasets: [],
     topics: [],
+    sourceKind: "none", // "none" | "metric" | "logs" | "document"
     currentDataset: "",
     currentFilters: {},
+    currentDocument: null, // { id, title, doc_type, file_name, reference_date, raw_url }
+    currentSelectValue: "",
     snapshot: null, // { id, title, description, tags, source_dataset, source_filters, snapshot_date, live_source }
     evidence: null, // { links, suggested_documents, topics, tasks, annotations }
     mode: "free"    // "free" | "snapshot" | "latest"
@@ -47,7 +51,7 @@
   }
 
   // Miru のファイル入力コンポーネント（dads-file-upload）へ擬似 File を渡して読み込ませる
-  async function feedFileToMiru(text, filename) {
+  async function feedFileToMiru(content, filename, mimeType) {
     if (window.customElements && window.customElements.whenDefined) {
       await window.customElements.whenDefined("dads-file-upload");
     }
@@ -55,7 +59,11 @@
     if (!uploader || typeof uploader.addFiles !== "function") {
       throw new Error("Miru のファイル読み込みコンポーネントが見つかりません");
     }
-    const file = new File([text], filename, { type: "application/json" });
+    const blobPart =
+      content instanceof Blob || content instanceof ArrayBuffer || ArrayBuffer.isView(content)
+        ? content
+        : String(content);
+    const file = new File([blobPart], filename, { type: mimeType || "application/json" });
     uploader.addFiles([file]);
   }
 
@@ -113,30 +121,249 @@
     });
   }
 
-  async function fetchDatasets() {
-    const res = await fetch("/api/datasets");
+  const DOC_MIME_TYPES = {
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    csv: "text/csv; charset=utf-8",
+    tsv: "text/tab-separated-values; charset=utf-8",
+    json: "application/json; charset=utf-8"
+  };
+
+  async function fetchSources() {
+    const res = await fetch("/api/miru/sources");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    bridgeState.datasets = data.datasets || [];
+    const sources = {
+      datasets: Array.isArray(data.datasets) ? data.datasets : [],
+      metric_batches: Array.isArray(data.metric_batches) ? data.metric_batches : [],
+      log_batches: Array.isArray(data.log_batches) ? data.log_batches : [],
+      total_log_count: Number(data.total_log_count || 0),
+      documents: Array.isArray(data.documents) ? data.documents : []
+    };
+    bridgeState.sources = sources;
+    bridgeState.datasets = sources.datasets.map((d) => d.name);
 
     const barSelect = document.getElementById("rq-dataset-select");
+    if (barSelect) {
+      const prev = bridgeState.currentSelectValue || barSelect.value;
+      barSelect.textContent = "";
+      barSelect.appendChild(el("option", { value: "", text: "RuQuery データを選択..." }));
+
+      if (sources.datasets.length > 0) {
+        const g = el("optgroup", { label: "定期データセット" });
+        sources.datasets.forEach((ds) => {
+          g.appendChild(
+            el("option", {
+              value: `dataset:${ds.name}`,
+              text: `${ds.name} (${Number(ds.count || 0).toLocaleString("ja-JP")}件)`
+            })
+          );
+        });
+        barSelect.appendChild(g);
+      }
+
+      if (sources.metric_batches.length > 0) {
+        const g = el("optgroup", { label: "取り込みバッチ（定期データ）" });
+        sources.metric_batches.forEach((b) => {
+          g.appendChild(
+            el("option", {
+              value: `metric_batch:${b.id}`,
+              text: `#${b.id} ${b.file_name} (${Number(b.record_count || 0).toLocaleString("ja-JP")}件)`
+            })
+          );
+        });
+        barSelect.appendChild(g);
+      }
+
+      if (sources.total_log_count > 0 || sources.log_batches.length > 0) {
+        const g = el("optgroup", { label: "ログデータ" });
+        if (sources.total_log_count > 0) {
+          g.appendChild(
+            el("option", {
+              value: "log_all",
+              text: `すべてのログ (${sources.total_log_count.toLocaleString("ja-JP")}件)`
+            })
+          );
+        }
+        sources.log_batches.forEach((b) => {
+          g.appendChild(
+            el("option", {
+              value: `log_batch:${b.id}`,
+              text: `#${b.id} ${b.file_name} (${Number(b.record_count || 0).toLocaleString("ja-JP")}件)`
+            })
+          );
+        });
+        barSelect.appendChild(g);
+      }
+
+      if (sources.documents.length > 0) {
+        const g = el("optgroup", { label: "資料・表ファイル（CSV / Excel 等）" });
+        sources.documents.forEach((doc) => {
+          g.appendChild(
+            el("option", {
+              value: `document:${doc.id}`,
+              text: `[${String(doc.doc_type || "").toUpperCase()}] ${doc.title}`
+            })
+          );
+        });
+        barSelect.appendChild(g);
+      }
+
+      if (prev) barSelect.value = prev;
+    }
+
     const modalSelect = document.getElementById("rq-save-dataset");
-    [barSelect, modalSelect].forEach((sel) => {
-      if (!sel) return;
-      const prev = sel.value;
-      sel.textContent = "";
-      sel.appendChild(el("option", { value: "", text: sel === barSelect ? "データセットを選択..." : "(紐づけなし)" }));
+    if (modalSelect) {
+      const prev = modalSelect.value;
+      modalSelect.textContent = "";
+      modalSelect.appendChild(el("option", { value: "", text: "(紐づけなし)" }));
       bridgeState.datasets.forEach((ds) => {
-        sel.appendChild(el("option", { value: ds, text: ds }));
+        modalSelect.appendChild(el("option", { value: ds, text: ds }));
       });
-      if (prev && bridgeState.datasets.includes(prev)) sel.value = prev;
+      if (prev && bridgeState.datasets.includes(prev)) modalSelect.value = prev;
+    }
+
+    renderSourcePanel();
+  }
+
+  function loadSelectedSource(value) {
+    if (!value) {
+      setBridgeStatus("読み込むデータを選択してください", true);
+      return Promise.resolve();
+    }
+    if (value === "log_all") {
+      return loadLogsIntoMiru({});
+    }
+    if (value.startsWith("dataset:")) {
+      return loadRecordsIntoMiru({ dataset: value.slice("dataset:".length) });
+    }
+    if (value.startsWith("metric_batch:")) {
+      return loadRecordsIntoMiru({ batch_id: value.slice("metric_batch:".length) });
+    }
+    if (value.startsWith("log_batch:")) {
+      return loadLogsIntoMiru({ batch_id: value.slice("log_batch:".length) });
+    }
+    if (value.startsWith("document:")) {
+      return loadDocumentIntoMiru(value.slice("document:".length));
+    }
+    return Promise.resolve();
+  }
+
+  function renderSourcePanel() {
+    const loadSource = document.getElementById("load-source");
+    if (!loadSource) return;
+
+    let panel = document.getElementById("rq-source-panel");
+    if (!panel) {
+      panel = el("div", { id: "rq-source-panel", className: "rq-source-panel" });
+      loadSource.appendChild(panel);
+    }
+    panel.textContent = "";
+
+    const header = el("div", { className: "rq-source-panel__header" }, [
+      el("div", {}, [
+        el("h2", { className: "rq-source-panel__title", text: "RuQuery の取り込み済みデータから開く" }),
+        el("p", {
+          className: "rq-source-panel__sub",
+          text: "ファイル操作なしで、定期データセット・取り込みバッチ・ログ・CSV/Excel 資料をそのまま読み込めます。"
+        })
+      ]),
+      el("a", { href: "/imports", className: "rq-bridge-btn", text: "新規取り込みへ" })
+    ]);
+    panel.appendChild(header);
+
+    const s = bridgeState.sources;
+    const hasAny =
+      s.datasets.length > 0 ||
+      s.metric_batches.length > 0 ||
+      s.total_log_count > 0 ||
+      s.log_batches.length > 0 ||
+      s.documents.length > 0;
+
+    if (!hasAny) {
+      panel.appendChild(
+        el("div", { className: "rq-source-panel__empty" }, [
+          el("span", { text: "RuQuery に取り込み済みのデータがありません。" }),
+          el("a", { href: "/imports", className: "rq-bridge-btn rq-bridge-btn--primary", text: "データ取り込み画面へ" })
+        ])
+      );
+      return;
+    }
+
+    const grid = el("div", { className: "rq-source-panel__grid" });
+
+    const addGroup = (title, items) => {
+      if (!items || items.length === 0) return;
+      const list = el("div", { className: "rq-source-list" });
+      items.forEach((item) => {
+        list.appendChild(
+          el(
+            "button",
+            {
+              type: "button",
+              className: "rq-source-item",
+              onclick: () => loadSelectedSource(item.value).catch((err) => setBridgeStatus(err.message, true))
+            },
+            [
+              el("span", { className: "rq-source-item__label", text: item.label }),
+              item.meta ? el("span", { className: "rq-source-item__meta", text: item.meta }) : null
+            ]
+          )
+        );
+      });
+      grid.appendChild(el("div", { className: "rq-source-group" }, [el("h3", { text: title }), list]));
+    };
+
+    addGroup(
+      "定期データセット",
+      s.datasets.slice(0, 8).map((ds) => ({
+        value: `dataset:${ds.name}`,
+        label: ds.name,
+        meta: `${Number(ds.count || 0).toLocaleString("ja-JP")} 件${ds.from && ds.to ? ` ／ ${ds.from} 〜 ${ds.to}` : ""}`
+      }))
+    );
+
+    addGroup(
+      "取り込みバッチ（定期データ）",
+      s.metric_batches.slice(0, 6).map((b) => ({
+        value: `metric_batch:${b.id}`,
+        label: `#${b.id} ${b.file_name}`,
+        meta: `${b.dataset_name ? `${b.dataset_name} ／ ` : ""}${Number(b.record_count || 0).toLocaleString("ja-JP")} 件`
+      }))
+    );
+
+    const logItems = [];
+    if (s.total_log_count > 0) {
+      logItems.push({
+        value: "log_all",
+        label: "すべてのログ",
+        meta: `${s.total_log_count.toLocaleString("ja-JP")} 件`
+      });
+    }
+    s.log_batches.slice(0, 5).forEach((b) => {
+      logItems.push({
+        value: `log_batch:${b.id}`,
+        label: `#${b.id} ${b.file_name}`,
+        meta: `${Number(b.record_count || 0).toLocaleString("ja-JP")} 件`
+      });
     });
+    addGroup("ログデータ", logItems);
+
+    addGroup(
+      "資料・表ファイル（CSV / Excel 等）",
+      s.documents.slice(0, 6).map((doc) => ({
+        value: `document:${doc.id}`,
+        label: `[${String(doc.doc_type || "").toUpperCase()}] ${doc.title}`,
+        meta: doc.reference_date || doc.file_name || ""
+      }))
+    );
+
+    panel.appendChild(grid);
   }
 
   async function loadRecordsIntoMiru(filters) {
     const clean = {};
-    ["dataset", "category", "from", "to", "q"].forEach((k) => {
-      if (filters[k]) clean[k] = filters[k];
+    ["dataset", "batch_id", "category", "from", "to", "q"].forEach((k) => {
+      if (filters[k]) clean[k] = String(filters[k]);
     });
 
     const qs = new URLSearchParams(clean).toString();
@@ -150,21 +377,34 @@
       return;
     }
 
-    const label = clean.dataset || "ruquery_records";
-    await feedFileToMiru(JSON.stringify(rows), `${label}.json`);
+    let inferredDataset = clean.dataset || "";
+    if (!inferredDataset) {
+      const dsSet = new Set(rows.map((r) => r["データ種別"]).filter(Boolean));
+      if (dsSet.size === 1) inferredDataset = Array.from(dsSet)[0];
+    }
 
-    bridgeState.currentDataset = clean.dataset || "";
+    const label = clean.batch_id ? `batch_${clean.batch_id}` : inferredDataset || "ruquery_records";
+    await feedFileToMiru(JSON.stringify(rows), `${label}.json`, "application/json");
+
+    bridgeState.sourceKind = "metric";
+    bridgeState.currentDataset = inferredDataset;
     bridgeState.currentFilters = clean;
+    bridgeState.currentDocument = null;
+    bridgeState.currentSelectValue = clean.batch_id
+      ? `metric_batch:${clean.batch_id}`
+      : inferredDataset
+        ? `dataset:${inferredDataset}`
+        : "";
     bridgeState.snapshot = null;
     bridgeState.mode = "free";
     updateBridgeUI();
-    setBridgeStatus(`「${label}」(${rows.length.toLocaleString("ja-JP")} 件) を読み込みました`);
+    setBridgeStatus(`「${inferredDataset || label}」(${rows.length.toLocaleString("ja-JP")} 件) を読み込みました`);
   }
 
   async function loadLogsIntoMiru(filters) {
     const clean = {};
     ["q", "level", "component", "batch_id", "from", "to"].forEach((k) => {
-      if (filters[k]) clean[k] = filters[k];
+      if (filters[k]) clean[k] = String(filters[k]);
     });
 
     const qs = new URLSearchParams(clean).toString();
@@ -178,20 +418,47 @@
       return;
     }
 
-    await feedFileToMiru(JSON.stringify(rows), "ruquery_logs.json");
+    await feedFileToMiru(JSON.stringify(rows), "ruquery_logs.json", "application/json");
 
+    bridgeState.sourceKind = "logs";
     bridgeState.currentDataset = "";
     bridgeState.currentFilters = clean;
+    bridgeState.currentDocument = null;
+    bridgeState.currentSelectValue = clean.batch_id ? `log_batch:${clean.batch_id}` : "log_all";
     bridgeState.snapshot = null;
     bridgeState.mode = "free";
     updateBridgeUI();
-
-    const recordsLink = document.getElementById("rq-records-link");
-    if (recordsLink) {
-      recordsLink.href = `/logs${qs ? `?${qs}` : ""}`;
-      recordsLink.textContent = "ログ一覧を見る";
-    }
     setBridgeStatus(`ログ (${rows.length.toLocaleString("ja-JP")} 件) を読み込みました`);
+  }
+
+  async function loadDocumentIntoMiru(documentId) {
+    setBridgeStatus("RuQuery から資料・表ファイルを読み込み中...");
+    const metaRes = await fetch(`/api/documents/${encodeURIComponent(documentId)}`);
+    const meta = await metaRes.json();
+    if (!metaRes.ok) {
+      throw new Error(meta.error || `資料情報の取得に失敗しました (HTTP ${metaRes.status})`);
+    }
+    if (!meta.miru_loadable || !meta.raw_url) {
+      throw new Error("この資料は Miru で直接開ける原本ファイル（CSV / Excel / TSV / JSON）がありません");
+    }
+
+    const fileRes = await fetch(meta.raw_url);
+    if (!fileRes.ok) {
+      throw new Error(`原本ファイルの取得に失敗しました (HTTP ${fileRes.status})`);
+    }
+    const buf = await fileRes.arrayBuffer();
+    const mime = DOC_MIME_TYPES[meta.doc_type] || "application/octet-stream";
+    await feedFileToMiru(buf, meta.file_name || `document_${meta.id}.${meta.doc_type}`, mime);
+
+    bridgeState.sourceKind = "document";
+    bridgeState.currentDataset = "";
+    bridgeState.currentFilters = {};
+    bridgeState.currentDocument = meta;
+    bridgeState.currentSelectValue = `document:${meta.id}`;
+    bridgeState.snapshot = null;
+    bridgeState.mode = "free";
+    updateBridgeUI();
+    setBridgeStatus(`[${String(meta.doc_type || "").toUpperCase()}] 「${meta.title}」を読み込みました`);
   }
 
   async function loadSnapshotIntoMiru(snapshotId, mode) {
@@ -209,8 +476,11 @@
     await feedFileToMiru(data.miru_json, filename);
 
     bridgeState.snapshot = data;
+    bridgeState.sourceKind = data.source_dataset ? "metric" : "none";
     bridgeState.currentDataset = data.source_dataset || "";
     bridgeState.currentFilters = data.source_filters || {};
+    bridgeState.currentDocument = null;
+    bridgeState.currentSelectValue = data.source_dataset ? `dataset:${data.source_dataset}` : "";
     bridgeState.mode = useLatest ? "latest" : "snapshot";
     updateBridgeUI();
 
@@ -469,8 +739,10 @@
 
   function updateBridgeUI() {
     const barSelect = document.getElementById("rq-dataset-select");
-    if (barSelect && bridgeState.currentDataset) {
-      barSelect.value = bridgeState.currentDataset;
+    if (barSelect && bridgeState.currentSelectValue) {
+      barSelect.value = bridgeState.currentSelectValue;
+    } else if (barSelect && bridgeState.currentDataset) {
+      barSelect.value = `dataset:${bridgeState.currentDataset}`;
     }
 
     const snapBadge = document.getElementById("rq-snapshot-badge");
@@ -510,13 +782,28 @@
     }
 
     if (recordsLink) {
-      const q = new URLSearchParams();
-      if (bridgeState.currentDataset) q.set("dataset", bridgeState.currentDataset);
-      if (bridgeState.currentFilters.category) q.set("category", bridgeState.currentFilters.category);
-      if (bridgeState.currentFilters.from) q.set("from", bridgeState.currentFilters.from);
-      if (bridgeState.currentFilters.to) q.set("to", bridgeState.currentFilters.to);
-      const qs = q.toString();
-      recordsLink.href = qs ? `/records?${qs}` : "/records";
+      if (bridgeState.sourceKind === "logs") {
+        const q = new URLSearchParams();
+        ["q", "level", "component", "batch_id", "from", "to"].forEach((k) => {
+          if (bridgeState.currentFilters[k]) q.set(k, bridgeState.currentFilters[k]);
+        });
+        const qs = q.toString();
+        recordsLink.href = qs ? `/logs?${qs}` : "/logs";
+        recordsLink.textContent = "ログ一覧を見る";
+      } else if (bridgeState.sourceKind === "document" && bridgeState.currentDocument) {
+        recordsLink.href = `/documents/${bridgeState.currentDocument.id}`;
+        recordsLink.textContent = "資料を見る";
+      } else {
+        const q = new URLSearchParams();
+        if (bridgeState.currentDataset) q.set("dataset", bridgeState.currentDataset);
+        if (bridgeState.currentFilters.batch_id) q.set("batch_id", bridgeState.currentFilters.batch_id);
+        if (bridgeState.currentFilters.category) q.set("category", bridgeState.currentFilters.category);
+        if (bridgeState.currentFilters.from) q.set("from", bridgeState.currentFilters.from);
+        if (bridgeState.currentFilters.to) q.set("to", bridgeState.currentFilters.to);
+        const qs = q.toString();
+        recordsLink.href = qs ? `/records?${qs}` : "/records";
+        recordsLink.textContent = "明細を見る";
+      }
     }
   }
 
@@ -534,6 +821,7 @@
     const defaultTitle =
       (chartTitleInput && chartTitleInput.value.trim()) ||
       (bridgeState.snapshot && bridgeState.snapshot.title) ||
+      (bridgeState.currentDocument && bridgeState.currentDocument.title) ||
       (bridgeState.currentDataset ? `${bridgeState.currentDataset} 分析` : "");
     const defaultDesc =
       (chartSubtitleInput && chartSubtitleInput.value.trim()) ||
@@ -567,12 +855,17 @@
 
     try {
       const miruJsonText = await captureMiruSnapshotText();
+      let sourceFilters = {};
+      if (bridgeState.sourceKind === "metric") {
+        sourceFilters = Object.assign({}, bridgeState.currentFilters);
+        if (sourceDataset) delete sourceFilters.batch_id;
+      }
       const payload = {
         title: title,
         description: description,
         tags: tags,
         source_dataset: sourceDataset,
-        source_filters: bridgeState.currentFilters,
+        source_filters: sourceFilters,
         miru_json: miruJsonText
       };
 
@@ -621,12 +914,8 @@
             className: "rq-bridge-btn",
             text: "読込",
             onclick: () => {
-              const ds = document.getElementById("rq-dataset-select").value;
-              if (!ds) {
-                setBridgeStatus("データセットを選択してください", true);
-                return;
-              }
-              loadRecordsIntoMiru({ dataset: ds }).catch((err) => setBridgeStatus(err.message, true));
+              const val = document.getElementById("rq-dataset-select").value;
+              loadSelectedSource(val).catch((err) => setBridgeStatus(err.message, true));
             }
           })
         ]),
@@ -731,9 +1020,9 @@
   async function init() {
     buildBridgeDOM();
     try {
-      await Promise.all([fetchDatasets(), fetchTopics()]);
+      await Promise.all([fetchSources(), fetchTopics()]);
     } catch (err) {
-      setBridgeStatus("データセット一覧の取得に失敗しました", true);
+      setBridgeStatus("データソース一覧の取得に失敗しました", true);
     }
 
     const params = new URLSearchParams(window.location.search);
@@ -758,8 +1047,14 @@
       return;
     }
 
+    if (params.get("source") === "document" && params.get("document_id")) {
+      loadDocumentIntoMiru(params.get("document_id")).catch((err) => setBridgeStatus(err.message, true));
+      return;
+    }
+
     const filters = {
       dataset: params.get("dataset") || "",
+      batch_id: params.get("batch_id") || "",
       category: params.get("category") || "",
       from: params.get("from") || "",
       to: params.get("to") || "",

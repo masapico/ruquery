@@ -14,6 +14,7 @@ class RuQueryApp < Sinatra::Base
   get "/records" do
     @page_title = "データ検索"
     @filters = extract_record_filters(params)
+    @selected_batch = @filters[:batch_id] ? ImportBatch.find_by(id: @filters[:batch_id]) : nil
     @datasets = Metric.datasets
     @categories = Metric.categories(@filters[:dataset])
 
@@ -60,6 +61,7 @@ class RuQueryApp < Sinatra::Base
       q: raw["q"].to_s.strip.presence,
       dataset: raw["dataset"].to_s.strip.presence,
       category: raw["category"].to_s.strip.presence,
+      batch_id: raw["batch_id"].to_i.positive? ? raw["batch_id"].to_i : nil,
       from: raw["from"].to_s.strip.presence,
       to: raw["to"].to_s.strip.presence
     }.compact

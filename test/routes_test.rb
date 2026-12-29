@@ -32,13 +32,32 @@ class RoutesTest < Minitest::Test
     )
   end
 
-  def test_timeseries_api_returns_json
-    get "/api/timeseries", granularity: "day", preset: "30d", stacked: "1", moving_average: "1"
+  def test_records_batch_id_filter_and_removed_timeseries_api
+    other_batch = ImportBatch.create!(
+      source_type: "metric_csv_xlsx",
+      file_name: "other.csv",
+      file_hash: "otherhash",
+      record_count: 1,
+      status: "success",
+      imported_at: Time.current
+    )
+    Metric.create!(
+      import_batch: other_batch,
+      dataset_name: "別データ",
+      recorded_on: Date.new(2026, 12, 21),
+      category: "開発部",
+      title: "別バッチ案件",
+      amount: 99_000
+    )
+
+    get "/records", batch_id: @batch.id
     assert last_response.ok?
-    payload = JSON.parse(last_response.body)
-    assert_equal "day", payload["granularity"]
-    assert_equal 1, payload["summary"]["total_count"]
-    assert_equal 150_000.0, payload["summary"]["total_amount"]
+    assert_includes last_response.body, "クラウド契約"
+    assert_includes last_response.body, "取り込みバッチ ##{@batch.id}"
+    refute_includes last_response.body, "別バッチ案件"
+
+    get "/api/timeseries"
+    assert_equal 404, last_response.status
   end
 
   def test_records_search_and_exports

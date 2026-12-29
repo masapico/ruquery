@@ -87,24 +87,51 @@
               <% end %>
             </div>
           </div>
-          <div class="rq-mt-3">
+          <div class="rq-mt-3 rq-actions" style="gap: 12px;">
             <a class="rq-text-xs" href="/records<%= query_suffix(dataset: w.cfg['dataset'].presence, category: w.cfg['category'].presence, from: kpi[:from], to: kpi[:to]) %>">該当明細を見る →</a>
+            <a class="rq-text-xs" href="/miru/<%= query_suffix(dataset: w.cfg['dataset'].presence, category: w.cfg['category'].presence, from: kpi[:from], to: kpi[:to]) %>">Miru で分析 →</a>
           </div>
 
-        <% elsif w.widget_type == "timeseries_chart" %>
-          <% qparams = w.timeseries_query_params %>
-          <div class="rq-between rq-mb-2">
-            <span class="rq-text-xs rq-text-muted" data-widget-range="<%= w.id %>">読み込み中...</span>
-            <a class="rq-text-xs" href="/explorer">時系列エクスプローラーで詳しく見る →</a>
-          </div>
-          <div style="position: relative; height: <%= w.full_width? ? '300px' : '240px' %>; width: 100%;">
-            <canvas
-              data-widget-chart
-              data-widget-id="<%= w.id %>"
-              data-api-url="/api/timeseries<%= query_suffix(qparams) %>"
-              data-dataset="<%= h(w.cfg['dataset']) %>"
-              data-category="<%= h(w.cfg['category']) %>">
-            </canvas>
+        <% elsif w.widget_type == "recent_imports" %>
+          <% batches = w.resolved_imports.to_a %>
+          <% doc_batch_ids = batches.select { |b| b.source_type == "document_file" }.map(&:id) %>
+          <% batch_docs = doc_batch_ids.any? ? Document.where(import_batch_id: doc_batch_ids).index_by(&:import_batch_id) : {} %>
+          <% if batches.empty? %>
+            <p class="rq-text-muted rq-text-sm" style="margin: 0;">
+              取り込み済みのデータはまだありません。<a href="/imports">データ取り込み画面</a>からファイルを取り込んでください。
+            </p>
+          <% else %>
+            <div class="rq-widget-list">
+              <% batches.each do |b| %>
+                <% doc = batch_docs[b.id] %>
+                <% miru_href = b.miru_url(preloaded_doc: doc) %>
+                <% res_href = b.result_url(preloaded_doc: doc) %>
+                <% res_label = b.source_type == "app_log" ? "ログ" : (b.source_type == "document_file" ? "資料" : "明細") %>
+                <div class="rq-widget-list__item" style="gap: 10px; flex-wrap: wrap;">
+                  <div style="min-width: 0; flex: 1 1 240px;">
+                    <div class="rq-actions" style="gap: 6px; flex-wrap: wrap;">
+                      <span class="rq-text-xs rq-text-muted rq-mono">#<%= b.id %></span>
+                      <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= b.source_type == 'app_log' ? 'red' : (b.source_type == 'document_file' ? 'blue' : 'gray') %>"><%= h(b.source_type) %></span>
+                      <strong><%= h(b.file_name) %></strong>
+                    </div>
+                    <div class="rq-text-xs rq-text-muted rq-mt-1">
+                      <%= format_number(b.record_count) %> 件 ／ <%= b.imported_at&.strftime("%Y-%m-%d %H:%M") %>
+                    </div>
+                  </div>
+                  <div class="rq-actions" style="gap: 6px;">
+                    <% if miru_href %>
+                      <a class="dads-button rq-btn-xs" data-type="solid-fill" data-size="sm" href="<%= h(miru_href) %>">Miru で開く</a>
+                    <% end %>
+                    <% if res_href %>
+                      <a class="dads-button rq-btn-xs" data-type="outline" data-size="sm" href="<%= h(res_href) %>"><%= res_label %></a>
+                    <% end %>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="rq-mt-2">
+            <a class="rq-text-xs" href="/imports">データ取り込み・履歴を見る →</a>
           </div>
 
         <% elsif w.widget_type == "tasks_list" %>
@@ -213,5 +240,3 @@
     <% end %>
   </div>
 <% end %>
-
-<script src="/js/dashboard_widgets.js" defer></script>

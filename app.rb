@@ -34,7 +34,6 @@ class RuQueryApp < Sinatra::Base
     ["/documents", "資料・メモ"]
   ].freeze
   NAV_DATA = [
-    ["/explorer", "時系列エクスプローラー"],
     ["/records", "データ検索・出力"],
     ["/logs", "ログ解析"],
     ["/snapshots", "分析スナップショット"],

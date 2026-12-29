@@ -30,6 +30,7 @@ class Metric < ActiveRecord::Base
   # 条件が空（nil や ""）なら絞り込まず全件（all）を返すため、メソッドチェーンが途切れない
   scope :dataset, ->(name) { name.present? ? where(dataset_name: name) : all }
   scope :by_category, ->(cat) { cat.present? ? where(category: cat) : all }
+  scope :by_batch, ->(batch_id) { batch_id.to_i.positive? ? where(import_batch_id: batch_id.to_i) : all }
 
   # 期間絞り込み:
   #   in_period("2026-12-01", "2026-12-31") の 2 引数形式にも、
@@ -73,6 +74,7 @@ class Metric < ActiveRecord::Base
     all
       .dataset(p[:dataset])
       .by_category(p[:category])
+      .by_batch(p[:batch_id])
       .in_period(p[:from], p[:to])
       .search(p[:q])
   end

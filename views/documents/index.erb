@@ -8,11 +8,11 @@
 
 <div class="rq-grid-2 rq-mb-3">
   <div class="rq-card" style="margin-bottom: 0;">
-    <h2 class="rq-card__title">資料ファイルを取り込む（PDF / Excel / TXT / MD）</h2>
+    <h2 class="rq-card__title">資料・表ファイルを取り込む（PDF / Excel / CSV / TSV / JSON / TXT / MD）</h2>
     <form action="/documents/upload" method="post" enctype="multipart/form-data" data-loading="取り込み中…">
       <div class="rq-field rq-mb-2">
         <label class="rq-label" for="doc-file">ファイル *</label>
-        <input class="rq-file-input" id="doc-file" type="file" name="file" accept=".pdf,.xlsx,.txt,.md,.markdown,.csv" required>
+        <input class="rq-file-input" id="doc-file" type="file" name="file" accept=".pdf,.xlsx,.txt,.md,.markdown,.csv,.tsv,.json" required>
       </div>
       <div class="rq-form-row rq-mb-2">
         <div class="rq-field rq-field--grow">
@@ -177,6 +177,9 @@
               </td>
               <td class="rq-text-right rq-nowrap">
                 <div class="rq-actions" style="justify-content: flex-end;">
+                  <% if doc.miru_loadable? %>
+                    <a class="dads-button" data-type="solid-fill" data-size="sm" href="/miru/?source=document&amp;document_id=<%= doc.id %>">Miru で開く</a>
+                  <% end %>
                   <a class="dads-button" data-type="outline" data-size="sm" href="/documents/<%= doc.id %>">詳細</a>
                   <form action="/documents/<%= doc.id %>/delete" method="post" style="display: inline;" onsubmit="return confirm('この資料を削除しますか？');">
                     <button class="dads-button rq-button--danger" data-type="text" data-size="sm" type="submit">削除</button>

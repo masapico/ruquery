@@ -118,23 +118,14 @@ module Services
           done: progress&.dig(:done),
           total: progress&.dig(:total),
           percent: percent,
-          result_url: result_url(batch)
+          result_url: result_url(batch),
+          miru_url: batch.miru_url
         }
       end
 
       # 取り込み完了後に結果を確認できる画面の URL
       def result_url(batch)
-        return nil unless batch.success?
-
-        case batch.source_type
-        when "app_log" then "/logs?batch_id=#{batch.id}"
-        when "document_file"
-          doc = batch.documents.first
-          doc ? "/documents/#{doc.id}" : "/documents"
-        else
-          dataset = Metric.where(import_batch_id: batch.id).pick(:dataset_name)
-          dataset ? "/records?dataset=#{URI.encode_www_form_component(dataset)}" : "/records"
-        end
+        batch.result_url
       end
     end
   end

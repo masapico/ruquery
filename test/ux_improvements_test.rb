@@ -169,7 +169,8 @@ class UxImprovementsTest < Minitest::Test
     assert_equal "success", payload["status"]
     assert_equal true, payload["finished"]
     assert_equal 2, payload["record_count"]
-    assert_includes payload["result_url"], "/records?dataset="
+    assert_equal "/records?batch_id=#{batch.id}", payload["result_url"]
+    assert_equal "/miru/?batch_id=#{batch.id}", payload["miru_url"]
 
     # 異常終了などで残った pending バッチの回復
     stuck = ImportBatch.create!(

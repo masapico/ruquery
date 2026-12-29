@@ -8,6 +8,28 @@
 
 <%= erb :"imports/_progress", layout: false, locals: { batches: @running_batches } %>
 
+<% if @last_imported_batch&.success? %>
+  <% quick_miru = @last_imported_batch.miru_url(preloaded_doc: @last_imported_doc) %>
+  <% quick_res = @last_imported_batch.result_url(preloaded_doc: @last_imported_doc) %>
+  <% quick_res_label = @last_imported_batch.source_type == "app_log" ? "ログを見る" : (@last_imported_batch.source_type == "document_file" ? "資料を見る" : "データを見る") %>
+  <div class="rq-card rq-card--tight" style="border-left: 4px solid #197a4b; background: #f0fdf4;">
+    <div class="rq-between" style="flex-wrap: wrap; gap: 10px;">
+      <div>
+        <strong>取り込み完了:</strong>
+        「<%= h(@last_imported_batch.file_name) %>」（Batch #<%= @last_imported_batch.id %> / <%= format_number(@last_imported_batch.record_count) %> 件）
+      </div>
+      <div class="rq-actions">
+        <% if quick_miru %>
+          <a class="dads-button" data-type="solid-fill" data-size="sm" href="<%= h(quick_miru) %>">Miru で開く</a>
+        <% end %>
+        <% if quick_res %>
+          <a class="dads-button" data-type="outline" data-size="sm" href="<%= h(quick_res) %>"><%= quick_res_label %></a>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
 <div class="rq-card">
   <h2 class="rq-card__title">ファイルアップロード</h2>
   <form action="/imports" method="post" enctype="multipart/form-data" data-loading="アップロード中…">
@@ -55,7 +77,8 @@
   <p class="rq-text-xs rq-text-muted rq-mt-3" style="margin-bottom: 0;">
     定期データの対応ヘッダ例：<code>日付</code>（<code>recorded_on</code>）, <code>部署</code>（<code>category</code>）,
     <code>細分類</code>（<code>sub_category</code>）, <code>項目名</code>（<code>title</code>）,
-    <code>金額</code>/<code>件数</code>（<code>amount</code>）。その他の列は <code>metadata</code>（JSON）に自動保存されます。
+    <code>金額</code>/<code>件数</code>（<code>amount</code>）。その他の列は <code>metadata</code>（JSON）に自動保存されます。<br>
+    ※ 日付・数値列がない一般的な表（CSV / Excel / TSV / JSON）は「資料・表ファイル」形式で取り込むと、原本のまま Miru で開いて可視化できます。
   </p>
 </div>
 
@@ -98,8 +121,17 @@
               <td class="rq-nowrap"><code title="<%= h(batch.file_hash) %>"><%= h(batch.file_hash[0, 10]) %>…</code></td>
               <td class="rq-nowrap">
                 <div class="rq-actions">
-                  <% if batch.source_type == "app_log" && batch.success? %>
-                    <a class="dads-button" data-type="outline" data-size="sm" href="/logs?batch_id=<%= batch.id %>">ログを見る</a>
+                  <% if batch.success? %>
+                    <% doc = @batch_documents[batch.id] %>
+                    <% miru_href = batch.miru_url(preloaded_doc: doc) %>
+                    <% res_href = batch.result_url(preloaded_doc: doc) %>
+                    <% res_label = batch.source_type == "app_log" ? "ログを見る" : (batch.source_type == "document_file" ? "資料を見る" : "データを見る") %>
+                    <% if miru_href %>
+                      <a class="dads-button" data-type="solid-fill" data-size="sm" href="<%= h(miru_href) %>">Miru で開く</a>
+                    <% end %>
+                    <% if res_href %>
+                      <a class="dads-button" data-type="outline" data-size="sm" href="<%= h(res_href) %>"><%= res_label %></a>
+                    <% end %>
                   <% end %>
                   <% unless batch.pending? %>
                   <form action="/imports/<%= batch.id %>/delete" method="post" style="display: inline;"
