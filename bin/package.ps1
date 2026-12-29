@@ -92,7 +92,7 @@ foreach ($f in @("bin\start.bat", "bin\console.bat")) {
 }
 
 # アプリ本体ディレクトリ
-foreach ($d in @("config", "importers", "models", "public", "routes", "services", "views")) {
+foreach ($d in @("config", "docs", "importers", "models", "public", "routes", "services", "views")) {
   Copy-RelativeItem $d
 }
 
