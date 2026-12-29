@@ -1,9 +1,8 @@
 @echo off
 setlocal
-chcp 65001 >nul
 cd /d "%~dp0.."
 
-rem Ruby ã®ãƒ‘ã‚¹è§£æ±º: RUQUERY_RUBY_BIN > .\ruby\bin > ..\ruby\bin > ã‚·ã‚¹ãƒ†ãƒ  PATH
+rem Ruby ‚ÌƒpƒX‰ğŒˆ: RUQUERY_RUBY_BIN > .\ruby\bin > ..\ruby\bin > ƒVƒXƒeƒ€ PATH
 if defined RUQUERY_RUBY_BIN (
   set "PATH=%RUQUERY_RUBY_BIN%;%PATH%"
 ) else if exist "%CD%\ruby\bin\ruby.exe" (
@@ -14,9 +13,9 @@ if defined RUQUERY_RUBY_BIN (
 
 where ruby >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] ruby.exe ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“ã€‚
-  echo RubyInstaller 7-zip ç‰ˆã‚’ .\ruby ã¾ãŸã¯ ..\ruby ã«å±•é–‹ã™ã‚‹ã‹ã€
-  echo ç’°å¢ƒå¤‰æ•° RUQUERY_RUBY_BIN ã« ruby.exe ã®ã‚ã‚‹ bin ãƒ•ã‚©ãƒ«ãƒ€ã‚’æŒ‡å®šã—ã¦ãã ã•ã„ã€‚
+  echo [ERROR] ruby.exe ‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñB
+  echo RubyInstaller 7-zip ”Å‚ğ .\ruby ‚Ü‚½‚Í ..\ruby ‚É“WŠJ‚·‚é‚©A
+  echo ŠÂ‹«•Ï” RUQUERY_RUBY_BIN ‚É ruby.exe ‚Ì‚ ‚é bin ƒtƒHƒ‹ƒ_‚ğw’è‚µ‚Ä‚­‚¾‚³‚¢B
   pause
   exit /b 1
 )
@@ -25,23 +24,23 @@ if not defined RUQUERY_BIND set "RUQUERY_BIND=127.0.0.1"
 if not defined RUQUERY_PORT set "RUQUERY_PORT=4567"
 set "RUQUERY_URL=http://%RUQUERY_BIND%:%RUQUERY_PORT%"
 
-echo [RuQuery] ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ã®ãƒã‚¤ã‚°ãƒ¬ãƒ¼ã‚·ãƒ§ãƒ³ã‚’ç¢ºèªã—ã¦ã„ã¾ã™...
+echo [RuQuery] ƒf[ƒ^ƒx[ƒX‚Ìƒ}ƒCƒOƒŒ[ƒVƒ‡ƒ“‚ğŠm”F‚µ‚Ä‚¢‚Ü‚·...
 call bundle exec rake db:migrate
 if errorlevel 1 (
-  echo [ERROR] ãƒã‚¤ã‚°ãƒ¬ãƒ¼ã‚·ãƒ§ãƒ³ã«å¤±æ•—ã—ã¾ã—ãŸã€‚
+  echo [ERROR] ƒ}ƒCƒOƒŒ[ƒVƒ‡ƒ“‚É¸”s‚µ‚Ü‚µ‚½B
   pause
   exit /b 1
 )
 
-echo [RuQuery] ã‚µãƒ¼ãƒãƒ¼ã‚’èµ·å‹•ã—ã¾ã™ (%RUQUERY_URL%) ...
-echo çµ‚äº†ã™ã‚‹ã«ã¯ã“ã®ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦ã§ Ctrl+C ã‚’æŠ¼ã—ã¦ãã ã•ã„ã€‚
+echo [RuQuery] ƒT[ƒo[‚ğ‹N“®‚µ‚Ü‚· (%RUQUERY_URL%) ...
+echo I—¹‚·‚é‚É‚Í‚±‚ÌƒEƒBƒ“ƒhƒE‚Å Ctrl+C ‚ğ‰Ÿ‚µ‚Ä‚­‚¾‚³‚¢B
 
-rem ã‚µãƒ¼ãƒãƒ¼ãŒå¿œç­”å¯èƒ½ã«ãªã£ã¦ã‹ã‚‰ãƒ–ãƒ©ã‚¦ã‚¶ã‚’é–‹ãï¼ˆæœ€å¤§ 15 ç§’å¾…æ©Ÿï¼‰
+rem ƒT[ƒo[‚ª‰“š‰Â”\‚É‚È‚Á‚Ä‚©‚çƒuƒ‰ƒEƒU‚ğŠJ‚­iÅ‘å 15 •b‘Ò‹@j
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i = 0; $i -lt 30; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%RUQUERY_URL%/health' -TimeoutSec 1; if ($r.StatusCode -eq 200) { break } } catch {} ; Start-Sleep -Milliseconds 500 }; Start-Process '%RUQUERY_URL%'"
 
 call bundle exec ruby app.rb
 if errorlevel 1 (
-  echo [ERROR] ã‚µãƒ¼ãƒãƒ¼ãŒç•°å¸¸çµ‚äº†ã—ã¾ã—ãŸã€‚
+  echo [ERROR] ƒT[ƒo[‚ªˆÙíI—¹‚µ‚Ü‚µ‚½B
   pause
   exit /b 1
 )

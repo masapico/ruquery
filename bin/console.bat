@@ -1,9 +1,8 @@
 @echo off
 setlocal
-chcp 65001 >nul
 cd /d "%~dp0.."
 
-rem Ruby ã®ãƒ‘ã‚¹è§£æ±º: RUQUERY_RUBY_BIN > .\ruby\bin > ..\ruby\bin > ã‚·ã‚¹ãƒ†ãƒ  PATH
+rem Ruby ‚ÌƒpƒX‰ğŒˆ: RUQUERY_RUBY_BIN > .\ruby\bin > ..\ruby\bin > ƒVƒXƒeƒ€ PATH
 if defined RUQUERY_RUBY_BIN (
   set "PATH=%RUQUERY_RUBY_BIN%;%PATH%"
 ) else if exist "%CD%\ruby\bin\ruby.exe" (
@@ -14,9 +13,9 @@ if defined RUQUERY_RUBY_BIN (
 
 where ruby >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] ruby.exe ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“ã€‚
-  echo RubyInstaller 7-zip ç‰ˆã‚’ .\ruby ã¾ãŸã¯ ..\ruby ã«å±•é–‹ã™ã‚‹ã‹ã€
-  echo ç’°å¢ƒå¤‰æ•° RUQUERY_RUBY_BIN ã« ruby.exe ã®ã‚ã‚‹ bin ãƒ•ã‚©ãƒ«ãƒ€ã‚’æŒ‡å®šã—ã¦ãã ã•ã„ã€‚
+  echo [ERROR] ruby.exe ‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñB
+  echo RubyInstaller 7-zip ”Å‚ğ .\ruby ‚Ü‚½‚Í ..\ruby ‚É“WŠJ‚·‚é‚©A
+  echo ŠÂ‹«•Ï” RUQUERY_RUBY_BIN ‚É ruby.exe ‚Ì‚ ‚é bin ƒtƒHƒ‹ƒ_‚ğw’è‚µ‚Ä‚­‚¾‚³‚¢B
   pause
   exit /b 1
 )
