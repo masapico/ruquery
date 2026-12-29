@@ -121,7 +121,7 @@ module Importers
         sub_category: mapped[:sub_category].to_s.strip,
         title: mapped[:title].to_s.strip,
         amount: amount,
-        metadata: extra.empty? ? nil : extra.to_json
+        metadata: extra.empty? ? nil : extra
       }
     end
 

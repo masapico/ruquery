@@ -16,9 +16,9 @@
       </div>
       <div class="navbar-menu is-active">
         <div class="navbar-start">
-          <a class="navbar-item" href="/">ダッシュボード</a>
-          <a class="navbar-item" href="/records">データ検索</a>
-          <a class="navbar-item" href="/imports">取り込み</a>
+          <a class="navbar-item <%= 'is-active' if nav_active?('/') %>" href="/">ダッシュボード</a>
+          <a class="navbar-item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索</a>
+          <a class="navbar-item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">取り込み</a>
         </div>
       </div>
     </div>

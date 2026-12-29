@@ -1,18 +1,12 @@
 # frozen_string_literal: true
 
-ENV["RACK_ENV"] = "test"
-
-require "minitest/autorun"
-require "rack/test"
+require_relative "test_helper"
 require "net/http"
-require "roo"
-require "caxlsx"
-require "csv"
 require "puma"
-require_relative "../app"
 
 class SmokeTest < Minitest::Test
   include Rack::Test::Methods
+  include RuQueryTestHelper
 
   def app
     RuQueryApp
@@ -28,12 +22,12 @@ class SmokeTest < Minitest::Test
     refute_empty payload["sqlite"]
   end
 
-  def test_index_and_static_vendor_assets
+  def test_dashboard_and_static_vendor_assets
     get "/"
     assert last_response.ok?
     assert_includes last_response.body, "RuQuery"
 
-    %w[/vendor/bulma.min.css /vendor/chart.umd.min.js /vendor/chartjs-plugin-zoom.min.js].each do |asset|
+    %w[/vendor/bulma.min.css /vendor/chart.umd.min.js /vendor/chartjs-plugin-zoom.min.js /js/timeseries.js].each do |asset|
       get asset
       assert last_response.ok?, "Expected 200 for #{asset}, got #{last_response.status}"
       assert_operator last_response.body.bytesize, :>, 1000

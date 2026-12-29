@@ -10,5 +10,38 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 0) do
+ActiveRecord::Schema[8.1].define(version: 202612290002) do
+  create_table "import_batches", force: :cascade do |t|
+    t.string "source_type", null: false
+    t.string "file_name", null: false
+    t.string "file_hash", null: false
+    t.integer "record_count", default: 0, null: false
+    t.string "status", default: "pending", null: false
+    t.text "error_message"
+    t.datetime "imported_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["imported_at"], name: "index_import_batches_on_imported_at"
+    t.index ["source_type", "file_hash"], name: "index_import_batches_on_source_type_and_file_hash"
+  end
+
+  create_table "metrics", force: :cascade do |t|
+    t.integer "import_batch_id", null: false
+    t.string "dataset_name", null: false
+    t.date "recorded_on", null: false
+    t.string "category", default: "", null: false
+    t.string "sub_category", default: "", null: false
+    t.string "title", default: "", null: false
+    t.decimal "amount", precision: 15, scale: 2, default: "0.0", null: false
+    t.text "metadata"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["category"], name: "index_metrics_on_category"
+    t.index ["dataset_name", "recorded_on"], name: "index_metrics_on_dataset_name_and_recorded_on"
+    t.index ["dataset_name"], name: "index_metrics_on_dataset_name"
+    t.index ["import_batch_id"], name: "index_metrics_on_import_batch_id"
+    t.index ["recorded_on"], name: "index_metrics_on_recorded_on"
+  end
+
+  add_foreign_key "metrics", "import_batches"
 end

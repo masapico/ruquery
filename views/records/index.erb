@@ -1,0 +1,137 @@
+<div class="level">
+  <div class="level-left">
+    <div>
+      <h1 class="title is-3">データ検索・エクスポート</h1>
+      <p class="subtitle is-6">ActiveRecord の <code>scope</code> で絞り込み、CSV / Excel 形式でそのまま資料へ転用できます。</p>
+    </div>
+  </div>
+  <div class="level-right">
+    <div class="buttons">
+      <a class="button is-info is-light" href="/records/export.csv<%= query_suffix(@filters) %>">CSV ダウンロード</a>
+      <a class="button is-success is-light" href="/records/export.xlsx<%= query_suffix(@filters) %>">Excel (.xlsx) ダウンロード</a>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <form action="/records" method="get">
+    <div class="columns is-multiline">
+      <div class="column is-3">
+        <label class="label is-small">キーワード</label>
+        <input class="input is-small" type="text" name="q" value="<%= h(@filters[:q]) %>" placeholder="項目名・カテゴリ・追加項目...">
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">データ種別</label>
+        <div class="select is-small is-fullwidth">
+          <select name="dataset">
+            <option value="">すべて</option>
+            <% @datasets.each do |ds| %>
+              <option value="<%= h(ds) %>" <%= "selected" if @filters[:dataset] == ds %>><%= h(ds) %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">カテゴリ</label>
+        <div class="select is-small is-fullwidth">
+          <select name="category">
+            <option value="">すべて</option>
+            <% @categories.each do |cat| %>
+              <option value="<%= h(cat) %>" <%= "selected" if @filters[:category] == cat %>><%= h(cat) %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">開始日</label>
+        <input class="input is-small" type="date" name="from" value="<%= h(@filters[:from]) %>">
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">終了日</label>
+        <input class="input is-small" type="date" name="to" value="<%= h(@filters[:to]) %>">
+      </div>
+      <div class="column is-1 is-flex is-align-items-flex-end">
+        <button class="button is-small is-primary is-fullwidth" type="submit">検索</button>
+      </div>
+    </div>
+    <% if @filters.any? %>
+      <a class="is-size-7" href="/records">フィルタをリセット</a>
+    <% end %>
+  </form>
+</div>
+
+<div class="level">
+  <div class="level-left">
+    <p class="is-size-6">
+      該当 <strong><%= format_number(@total_count) %></strong> 件
+      ／ 合計 <strong><%= format_number(@total_amount) %></strong>
+    </p>
+  </div>
+  <div class="level-right">
+    <p class="is-size-7 has-text-grey">ページ <%= @page %> / <%= @total_pages %></p>
+  </div>
+</div>
+
+<div class="box">
+  <% if @metrics.empty? %>
+    <p class="has-text-grey">条件に一致するレコードがありません。</p>
+  <% else %>
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-hoverable is-narrow">
+        <thead>
+          <tr>
+            <th>日付</th>
+            <th>データ種別</th>
+            <th>カテゴリ</th>
+            <th>細分類</th>
+            <th>項目名</th>
+            <th class="has-text-right">金額・数値</th>
+            <th>追加項目</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @metrics.each do |m| %>
+            <tr>
+              <td class="is-family-monospace"><%= m.recorded_on&.iso8601 %></td>
+              <td><span class="tag is-light"><%= h(m.dataset_name) %></span></td>
+              <td><%= h(m.category) %></td>
+              <td><%= h(m.sub_category) %></td>
+              <td><%= h(m.title) %></td>
+              <td class="has-text-right has-text-weight-semibold"><%= format_number(m.amount) %></td>
+              <td class="is-size-7 has-text-grey">
+                <% if m.metadata.is_a?(Hash) && m.metadata.any? %>
+                  <%= h(m.metadata.map { |k, v| "#{k}: #{v}" }.join(" / ")) %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @total_pages > 1 %>
+      <nav class="pagination is-small is-centered mt-4" role="navigation" aria-label="pagination">
+        <% if @page > 1 %>
+          <a class="pagination-previous" href="/records<%= query_suffix(@filters.merge(page: @page - 1)) %>">前へ</a>
+        <% else %>
+          <a class="pagination-previous is-disabled">前へ</a>
+        <% end %>
+
+        <% if @page < @total_pages %>
+          <a class="pagination-next" href="/records<%= query_suffix(@filters.merge(page: @page + 1)) %>">次へ</a>
+        <% else %>
+          <a class="pagination-next is-disabled">次へ</a>
+        <% end %>
+
+        <ul class="pagination-list">
+          <% ([1, @page - 2].max..[@total_pages, @page + 2].min).each do |p| %>
+            <li>
+              <a class="pagination-link <%= 'is-current' if p == @page %>"
+                 href="/records<%= query_suffix(@filters.merge(page: p)) %>"><%= p %></a>
+            </li>
+          <% end %>
+        </ul>
+      </nav>
+    <% end %>
+  <% end %>
+</div>

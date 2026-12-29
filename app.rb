@@ -3,6 +3,7 @@
 require_relative "config/environment"
 require "sinatra/base"
 require "json"
+require "uri"
 
 class RuQueryApp < Sinatra::Base
   set :root, RuQuery::ROOT
@@ -13,18 +14,36 @@ class RuQueryApp < Sinatra::Base
   set :port, ENV.fetch("RUQUERY_PORT", "4567").to_i
   set :show_exceptions, :after_handler if RuQuery.env == "development"
 
+  enable :sessions
+  set :session_secret, ENV.fetch("RUQUERY_SESSION_SECRET", "ruquery_local_session_secret_0123456789abcdef0123456789abcdef0123456789abcdef")
+
   helpers do
     def h(text)
       Rack::Utils.escape_html(text.to_s)
     end
-  end
 
-  get "/" do
-    @ruby_version = RUBY_DESCRIPTION
-    @ar_version = ActiveRecord.version.to_s
-    @sqlite_version = ActiveRecord::Base.connection.select_value("SELECT sqlite_version()")
-    @db_path = RuQuery.db_path
-    erb :index
+    def format_number(value)
+      return "-" if value.nil?
+
+      num = value.to_f
+      str = num == num.to_i ? num.to_i.to_s : format("%.2f", num).sub(/\.?0+\z/, "")
+      whole, frac = str.split(".")
+      formatted = whole.gsub(/(\d)(?=(\d{3})+(?!\d))/, '\1,')
+      frac ? "#{formatted}.#{frac}" : formatted
+    end
+
+    def query_suffix(hash)
+      clean = hash.reject { |_, v| v.nil? || v.to_s.empty? }
+      return "" if clean.empty?
+
+      "?#{URI.encode_www_form(clean)}"
+    end
+
+    def nav_active?(prefix)
+      return request.path_info == "/" if prefix == "/"
+
+      request.path_info.start_with?(prefix)
+    end
   end
 
   get "/health" do

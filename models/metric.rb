@@ -20,8 +20,8 @@ class Metric < ActiveRecord::Base
     end
 
     rel = all
-    rel = rel.where("recorded_on >= ?", parse_date(from)) if from.present?
-    rel = rel.where("recorded_on <= ?", parse_date(to)) if to.present?
+    rel = rel.where("recorded_on >= ?", Metric.parse_date(from)) if from.present?
+    rel = rel.where("recorded_on <= ?", Metric.parse_date(to)) if to.present?
     rel
   }
 
@@ -58,5 +58,4 @@ class Metric < ActiveRecord::Base
 
     Date.parse(value.to_s)
   end
-  private_class_method :parse_date
 end
