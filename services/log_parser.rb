@@ -21,7 +21,7 @@ require "time"
 
 module Services
   class LogParser
-    PARSER_TYPES = %w[auto standard jsonl access_log csv_tsv regex].freeze
+    PARSER_TYPES = %w[auto standard jsonl access_log csv_tsv regex field_regex].freeze
 
     LEVEL_MAP = {
       "FATAL" => "FATAL", "CRIT" => "FATAL", "CRITICAL" => "FATAL",
@@ -87,6 +87,7 @@ module Services
       end
 
       compiled_regex = nil
+      field_regexes = nil
       if parser_type == "regex"
         if pattern.strip.empty?
           return empty_result(error: "正規表現パターンを入力してください")
@@ -97,6 +98,9 @@ module Services
         rescue RegexpError => e
           return empty_result(error: "正規表現の構文エラー: #{e.message}")
         end
+      elsif parser_type == "field_regex"
+        field_regexes, err = compile_field_regexes
+        return empty_result(error: err) if err
       end
 
       multiline = @options.fetch("multiline", true)
@@ -112,14 +116,14 @@ module Services
         next if line.strip.empty?
 
         total_lines += 1
-        parsed = parse_single_line(line, compiled_regex: compiled_regex)
+        parsed = parse_single_line(line, compiled_regex: compiled_regex, field_regexes: field_regexes)
 
         if parsed
           break if max_entries && entries.size >= max_entries
 
           entries << parsed
           matched_count += 1
-        elsif multiline && entries.any? && (parser_type == "regex" || CONTINUATION_REGEX.match?(line))
+        elsif multiline && entries.any? && (%w[regex field_regex].include?(parser_type) || CONTINUATION_REGEX.match?(line))
           # 継続行（スタックトレース等）は直前のエントリへ結合
           entries.last[:message] = "#{entries.last[:message]}\n#{line}"
         else
@@ -167,7 +171,7 @@ module Services
       }
     end
 
-    def parse_single_line(line, compiled_regex: nil)
+    def parse_single_line(line, compiled_regex: nil, field_regexes: nil)
       case parser_type
       when "jsonl"
         parse_jsonl_line(line)
@@ -177,9 +181,81 @@ module Services
         parse_standard_line(line)
       when "regex"
         parse_regex_line(line, compiled_regex)
+      when "field_regex"
+        parse_field_regex_line(line, field_regexes)
       else # "auto"
         parse_jsonl_line(line) || parse_access_log_line(line) || parse_standard_line(line)
       end
+    end
+
+    def compile_field_regexes
+      labels = {
+        "time_regex" => "日時パターン",
+        "level_regex" => "レベルパターン",
+        "component_regex" => "出力元パターン",
+        "message_regex" => "メッセージパターン"
+      }
+      compiled = {}
+      labels.each do |key, label|
+        raw = @options[key].to_s.strip
+        next if raw.empty?
+
+        begin
+          compiled[key] = Regexp.new(raw)
+        rescue RegexpError => e
+          return [nil, "#{label}の正規表現エラー: #{e.message}"]
+        end
+      end
+
+      return [nil, "日時・レベル・出力元・メッセージのいずれかの正規表現を入力してください"] if compiled.empty?
+
+      [compiled, nil]
+    end
+
+    def parse_field_regex_line(line, field_regexes)
+      matches = {}
+      field_regexes.each do |key, re|
+        m = re.match(line)
+        matches[key] = m if m
+      end
+
+      # 日時パターンが指定されている場合、それにマッチしない行は継続行/未マッチ扱いとする
+      if field_regexes.key?("time_regex")
+        return nil unless matches["time_regex"]
+      else
+        return nil if matches.empty?
+      end
+
+      extract = ->(m) { m ? (m.captures.compact.first || m[0]).to_s.strip : nil }
+
+      raw_time = extract.call(matches["time_regex"])
+      raw_level = extract.call(matches["level_regex"])
+      raw_comp = extract.call(matches["component_regex"])
+
+      msg = if field_regexes.key?("message_regex")
+              extract.call(matches["message_regex"]).to_s
+            else
+              # メッセージ欄が空の場合は、他項目のマッチ部分を除いた残りテキストを自動抽出
+              rem = line.dup
+              %w[time_regex level_regex component_regex].each do |k|
+                next unless matches[k]
+
+                rem = rem.sub(matches[k][0], " ")
+              end
+              rem.gsub(/\s+/, " ").sub(/\A[\s:\-|]+\s*/, "").strip
+            end
+      msg = line if msg.empty?
+
+      ctx = extract_kv_pairs(msg)
+
+      {
+        occurred_at: parse_timestamp(raw_time) || fallback_time,
+        level: raw_level ? self.class.normalize_level(raw_level) : "INFO",
+        component: raw_comp.to_s.strip.presence || default_component,
+        message: msg,
+        context: ctx.empty? ? nil : ctx,
+        matched_rule: "field_regex"
+      }
     end
 
     def parse_jsonl_line(line)

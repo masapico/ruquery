@@ -41,11 +41,13 @@
     const type = document.getElementById("log-parser-type").value;
     const csvPanel = document.getElementById("panel-csv-tsv");
     const regexPanel = document.getElementById("panel-regex");
+    const fieldRegexPanel = document.getElementById("panel-field-regex");
     const saveNameInput = document.getElementById("save-format-name");
 
     if (csvPanel) csvPanel.hidden = type !== "csv_tsv";
     if (regexPanel) regexPanel.hidden = type !== "regex";
-    if (saveNameInput) saveNameInput.hidden = !(type === "regex" || type === "csv_tsv");
+    if (fieldRegexPanel) fieldRegexPanel.hidden = type !== "field_regex";
+    if (saveNameInput) saveNameInput.hidden = !(type === "regex" || type === "field_regex" || type === "csv_tsv");
   }
 
   function collectPreviewPayload() {
@@ -59,6 +61,13 @@
       options.message_col = document.getElementById("csv-msg-col").value;
     } else if (type === "regex") {
       const ml = document.getElementById("log-multiline");
+      options.multiline = ml ? ml.checked : true;
+    } else if (type === "field_regex") {
+      options.time_regex = document.getElementById("fr-time").value;
+      options.level_regex = document.getElementById("fr-level").value;
+      options.component_regex = document.getElementById("fr-comp").value;
+      options.message_regex = document.getElementById("fr-msg").value;
+      const ml = document.getElementById("fr-multiline");
       options.multiline = ml ? ml.checked : true;
     }
 
@@ -220,11 +229,29 @@
       schedulePreview();
     });
 
-    ["log-dataset-name", "log-regex-pattern", "log-multiline", "csv-delimiter", "csv-time-col", "csv-level-col", "csv-comp-col", "csv-msg-col"].forEach((id) => {
+    ["log-dataset-name", "log-regex-pattern", "log-multiline", "fr-time", "fr-level", "fr-comp", "fr-msg", "fr-multiline", "csv-delimiter", "csv-time-col", "csv-level-col", "csv-comp-col", "csv-msg-col"].forEach((id) => {
       const node = document.getElementById(id);
       if (!node) return;
       node.addEventListener("input", schedulePreview);
       node.addEventListener("change", schedulePreview);
+    });
+
+    // fr-multiline と form 送信用の log-multiline チェック状態を同期
+    const frMl = document.getElementById("fr-multiline");
+    const regMl = document.getElementById("log-multiline");
+    if (frMl && regMl) {
+      frMl.addEventListener("change", () => { regMl.checked = frMl.checked; });
+    }
+
+    // 項目別正規表現プリセットボタン
+    document.querySelectorAll(".rq-fr-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("fr-time").value = btn.dataset.time || "";
+        document.getElementById("fr-level").value = btn.dataset.level || "";
+        document.getElementById("fr-comp").value = btn.dataset.comp || "";
+        document.getElementById("fr-msg").value = btn.dataset.msg || "";
+        runPreview();
+      });
     });
 
     if (previewBtn) {
@@ -253,6 +280,16 @@
           document.getElementById("log-regex-pattern").value = fmt.pattern || "";
           const ml = document.getElementById("log-multiline");
           if (ml) ml.checked = opts.multiline !== false && opts.multiline !== "0";
+        } else if (fmt.parser_type === "field_regex") {
+          document.getElementById("fr-time").value = opts.time_regex || "";
+          document.getElementById("fr-level").value = opts.level_regex || "";
+          document.getElementById("fr-comp").value = opts.component_regex || "";
+          document.getElementById("fr-msg").value = opts.message_regex || "";
+          const ml = document.getElementById("fr-multiline");
+          const regMlEl = document.getElementById("log-multiline");
+          const checked = opts.multiline !== false && opts.multiline !== "0";
+          if (ml) ml.checked = checked;
+          if (regMlEl) regMlEl.checked = checked;
         } else if (fmt.parser_type === "csv_tsv") {
           document.getElementById("csv-delimiter").value = opts.delimiter || "";
           document.getElementById("csv-time-col").value = opts.time_col || "";

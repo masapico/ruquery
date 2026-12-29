@@ -8,7 +8,7 @@
 # ==============================================================================
 
 class LogFormat < ActiveRecord::Base
-  PARSER_TYPES = %w[regex csv_tsv].freeze
+  PARSER_TYPES = %w[regex field_regex csv_tsv].freeze
 
   serialize :options, coder: JSON
 
@@ -43,14 +43,27 @@ class LogFormat < ActiveRecord::Base
   private
 
   def validate_regex_pattern
-    return unless parser_type == "regex"
+    if parser_type == "regex"
+      if pattern.to_s.strip.empty?
+        errors.add(:pattern, "正規表現パターンを入力してください")
+        return
+      end
 
-    if pattern.to_s.strip.empty?
-      errors.add(:pattern, "正規表現パターンを入力してください")
-      return
+      Regexp.new(pattern)
+    elsif parser_type == "field_regex"
+      fields = %w[time_regex level_regex component_regex message_regex]
+      values = fields.map { |k| [k, opts[k].to_s.strip] }.reject { |_, v| v.empty? }
+      if values.empty?
+        errors.add(:options, "項目別正規表現を 1 つ以上入力してください")
+        return
+      end
+
+      values.each do |k, v|
+        Regexp.new(v)
+      rescue RegexpError => e
+        errors.add(:options, "#{k} の正規表現構文エラー: #{e.message}")
+      end
     end
-
-    Regexp.new(pattern)
   rescue RegexpError => e
     errors.add(:pattern, "正規表現の構文エラー: #{e.message}")
   end

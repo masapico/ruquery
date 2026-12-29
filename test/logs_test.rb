@@ -121,6 +121,50 @@ class LogsTest < Minitest::Test
     refute bad.valid?
   end
 
+  def test_field_regex_parser_and_profile_save
+    raw = <<~LOG
+      2026/12/29 15:10:00 [エラー] svc=order_api 注文登録に失敗しました code=E501
+        at order_api.rb:120
+      2026/12/29 15:11:00 [情報] svc=order_api 正常終了
+    LOG
+
+    fmt = LogFormat.create!(
+      name: "注文API項目別ログ",
+      parser_type: "field_regex",
+      options: {
+        "time_regex" => '\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}',
+        "level_regex" => '\[(エラー|警告|情報)\]',
+        "component_regex" => 'svc=(\S+)',
+        "multiline" => true
+      }
+    )
+    assert fmt.persisted?
+
+    res = Services::LogParser.new(**fmt.to_parser_config).parse_text(raw)
+    assert_nil res[:error]
+    assert_equal 2, res[:entries].size
+    assert_equal "ERROR", res[:entries][0][:level]
+    assert_equal "order_api", res[:entries][0][:component]
+    assert_includes res[:entries][0][:message], "注文登録に失敗しました"
+    assert_includes res[:entries][0][:message], "order_api.rb:120"
+    assert_equal "E501", res[:entries][0][:context]["code"]
+    assert_equal "INFO", res[:entries][1][:level]
+
+    # /api/logs/preview でも同様に動作すること
+    post "/api/logs/preview",
+         JSON.generate(
+           sample_text: raw,
+           parser_type: "field_regex",
+           options: fmt.opts
+         ),
+         { "CONTENT_TYPE" => "application/json" }
+    assert_equal 200, last_response.status
+    body = JSON.parse(last_response.body)
+    assert_equal 2, body["entries"].size
+    assert_equal "ERROR", body["entries"][0]["level"]
+    assert_equal "order_api", body["entries"][0]["component"]
+  end
+
   # --- 2. Services::LogAggregator ---
 
   def test_log_aggregator_fills_missing_hours_and_computes_error_rate

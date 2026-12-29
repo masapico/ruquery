@@ -147,7 +147,11 @@ class RuQueryApp < Sinatra::Base
       "time_col" => raw["time_col"].to_s.strip.presence,
       "level_col" => raw["level_col"].to_s.strip.presence,
       "component_col" => raw["component_col"].to_s.strip.presence,
-      "message_col" => raw["message_col"].to_s.strip.presence
+      "message_col" => raw["message_col"].to_s.strip.presence,
+      "time_regex" => raw["time_regex"].to_s.strip.presence,
+      "level_regex" => raw["level_regex"].to_s.strip.presence,
+      "component_regex" => raw["component_regex"].to_s.strip.presence,
+      "message_regex" => raw["message_regex"].to_s.strip.presence
     }.compact
 
     { parser_type: parser_type, pattern: pattern, options: options }

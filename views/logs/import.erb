@@ -29,11 +29,12 @@
           <span class="dads-select__control">
             <select class="dads-select__select" data-size="sm" id="log-parser-type" name="parser_type">
               <option value="auto">自動判定 (標準テキスト / JSONL / アクセスログ)</option>
+              <option value="field_regex">項目別正規表現（日時・レベル・出力元を個別に指定）</option>
               <option value="standard">標準テキストログ</option>
               <option value="jsonl">JSON Lines (.jsonl / .ndjson)</option>
               <option value="access_log">Apache / Nginx アクセスログ</option>
               <option value="csv_tsv">CSV / TSV ログ（Windows イベントログ等）</option>
-              <option value="regex">カスタム正規表現（名前付きキャプチャ）</option>
+              <option value="regex">カスタム正規表現（1行全体・名前付きキャプチャ）</option>
             </select>
             <%= dads_select_chevron %>
           </span>
@@ -98,6 +99,57 @@
       <datalist id="csv-headers-list"></datalist>
     </div>
 
+    <!-- 項目別正規表現用オプションパネル -->
+    <div id="panel-field-regex" class="rq-mt-3" hidden style="padding: 12px; border: 1px solid var(--rq-border-subtle); border-radius: 6px;">
+      <div class="rq-text-sm" style="font-weight: 600; margin-bottom: 6px;">項目別正規表現（必要な項目だけ指定・プレビューで確認）</div>
+      <p class="rq-text-xs rq-text-muted" style="margin: 0 0 10px;">
+        カッコ <code>(...)</code> がある場合はカッコの中身、ない場合はマッチ全体を抽出します。<strong>メッセージが空欄</strong>のときは他項目のマッチ部分を除いた残りテキストが自動抽出されます。
+      </p>
+      <div class="rq-form-row">
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="fr-time">日時（正規表現）</label>
+          <input class="dads-input-text__input rq-input-full rq-mono" data-size="sm" id="fr-time" type="text" name="time_regex"
+                 placeholder="例: \d{4}[-\/]\d{2}[-\/]\d{2}[T ]\d{2}:\d{2}:\d{2}">
+        </div>
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="fr-level">レベル（正規表現）</label>
+          <input class="dads-input-text__input rq-input-full rq-mono" data-size="sm" id="fr-level" type="text" name="level_regex"
+                 placeholder="例: \[(FATAL|ERROR|WARN|INFO|DEBUG)\]">
+        </div>
+      </div>
+      <div class="rq-form-row rq-mt-2">
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="fr-comp">出力元（正規表現・任意）</label>
+          <input class="dads-input-text__input rq-input-full rq-mono" data-size="sm" id="fr-comp" type="text" name="component_regex"
+                 placeholder="例: \]\s+([A-Za-z0-9_.-]+):">
+        </div>
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="fr-msg">メッセージ（正規表現・空欄で自動抽出）</label>
+          <input class="dads-input-text__input rq-input-full rq-mono" data-size="sm" id="fr-msg" type="text" name="message_regex"
+                 placeholder="空欄可（例: :\s*(.*)$）">
+        </div>
+      </div>
+      <div class="rq-actions rq-mt-2 rq-mb-2" style="flex-wrap: wrap;">
+        <span class="rq-text-xs rq-text-muted">入力例をセット:</span>
+        <button type="button" class="dads-button rq-fr-preset-btn" data-type="outline" data-size="sm"
+                data-time="\d{4}[-\/]\d{2}[-\/]\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+                data-level="\[(FATAL|ERROR|WARN|INFO|DEBUG)\]"
+                data-comp="\]\s+([A-Za-z0-9_.-]+):"
+                data-msg="">標準日時 + [LEVEL] + 出力元:</button>
+        <button type="button" class="dads-button rq-fr-preset-btn" data-type="outline" data-size="sm"
+                data-time="\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}"
+                data-level="(エラー|警告|情報|ERROR|WARN|INFO)"
+                data-comp=""
+                data-msg="">日時 + 日本語/英語レベルのみ</button>
+      </div>
+      <label class="dads-checkbox" data-size="sm">
+        <span class="dads-checkbox__checkbox">
+          <input class="dads-checkbox__input" type="checkbox" id="fr-multiline" checked>
+        </span>
+        <span class="dads-checkbox__label">日時パターンにマッチしない継続行（スタックトレース等）を直前のメッセージへ結合する</span>
+      </label>
+    </div>
+
     <!-- カスタム正規表現用オプションパネル -->
     <div id="panel-regex" class="rq-mt-3" hidden style="padding: 12px; border: 1px solid var(--rq-border-subtle); border-radius: 6px;">
       <div class="rq-text-sm" style="font-weight: 600; margin-bottom: 6px;">カスタム正規表現（Ruby 名前付きキャプチャ）</div>
@@ -134,7 +186,7 @@
           <span class="dads-checkbox__label">同一ファイルの再取り込みを許可</span>
         </label>
         <input class="dads-input-text__input" data-size="sm" id="save-format-name" type="text" name="save_format_name"
-               placeholder="この形式を保存する場合の名称（regex / csv_tsv）" style="width: 280px;" hidden>
+               placeholder="この形式を保存する場合の名称（任意）" style="width: 280px;" hidden>
       </div>
       <div class="rq-actions">
         <button type="button" class="dads-button" data-type="outline" data-size="sm" id="btn-run-preview">プレビュー更新</button>
