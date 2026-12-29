@@ -64,3 +64,56 @@ begin
 rescue Importers::DuplicateImportError
   puts "Sample data already seeded (#{Metric.count} metrics in DB)."
 end
+
+# ------------------------------------------------------------------------------
+# Phase 4: サンプルログ（テキスト・JSONL・アクセスログ・複数行スタックトレース・エラーバースト）
+# ------------------------------------------------------------------------------
+sample_log = File.join(sample_dir, "sample_app.log")
+log_rng = Random.new(20261230)
+base_time = Time.new(end_date.year, end_date.month, end_date.day, 0, 0, 0)
+
+File.open(sample_log, "w:utf-8") do |f|
+  24.times do |hour|
+    # 14時台に障害スパイク（DB 接続タイムアウト）を演出
+    burst = (hour == 14) ? 18 : 6
+    burst.times do |i|
+      t = base_time + (hour * 3600) + ((i * (3600 / burst)) + log_rng.rand(40))
+      ts = t.strftime("%Y-%m-%d %H:%M:%S")
+
+      if hour == 14 && log_rng.rand < 0.65
+        if log_rng.rand < 0.2
+          f.puts "#{ts} [FATAL] billing: Database connection pool exhausted timeout_ms=5000 pool_size=20"
+          f.puts "  from /app/services/billing_worker.rb:88:in `charge'"
+          f.puts "  from /app/jobs/invoice_job.rb:42:in `perform'"
+        else
+          f.puts "#{ts} [ERROR] db_pool: Connection timeout while executing query retry=#{log_rng.rand(1..3)} duration_ms=#{log_rng.rand(3000..5200)}"
+        end
+      elsif log_rng.rand < 0.2
+        f.puts JSON.generate(
+          timestamp: t.iso8601,
+          level: log_rng.rand < 0.35 ? "WARN" : "INFO",
+          component: %w[auth api worker].sample(random: log_rng),
+          message: log_rng.rand < 0.35 ? "Slow query detected" : "Background job completed",
+          duration_ms: log_rng.rand(80..950),
+          user_id: log_rng.rand(100..150)
+        )
+      elsif log_rng.rand < 0.25
+        apache_ts = t.strftime("%d/%b/%Y:%H:%M:%S +0900")
+        status = (hour == 14 && log_rng.rand < 0.5) ? 503 : [200, 200, 200, 404].sample(random: log_rng)
+        f.puts %(10.0.0.#{log_rng.rand(1..20)} - - [#{apache_ts}] "GET /api/orders/#{log_rng.rand(1..99)} HTTP/1.1" #{status} #{log_rng.rand(256..4096)})
+      else
+        level = log_rng.rand < 0.15 ? "WARN" : "INFO"
+        comp = %w[api auth scheduler billing].sample(random: log_rng)
+        msg = level == "WARN" ? "Rate limit approaching threshold=80%" : "Request processed successfully"
+        f.puts "#{ts} [#{level}] #{comp}: #{msg} req_id=req_#{hour}_#{i}"
+      end
+    end
+  end
+end
+
+begin
+  log_batch = Importers::LogImporter.new(sample_log, file_name: "sample_app.log").run!
+  puts "Seeded #{log_batch.record_count} log entries from #{sample_log} (Batch ##{log_batch.id})"
+rescue Importers::DuplicateImportError
+  puts "Sample logs already seeded (#{LogEntry.count} log entries in DB)."
+end

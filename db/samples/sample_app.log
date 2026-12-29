@@ -1,0 +1,164 @@
+2026-12-29 00:00:18 [INFO] billing: Request processed successfully req_id=req_0_0
+2026-12-29 00:10:10 [INFO] api: Request processed successfully req_id=req_0_1
+2026-12-29 00:20:13 [INFO] scheduler: Request processed successfully req_id=req_0_2
+10.0.0.19 - - [29/Dec/2026:00:30:06 +0900] "GET /api/orders/58 HTTP/1.1" 200 445
+2026-12-29 00:40:38 [INFO] scheduler: Request processed successfully req_id=req_0_4
+10.0.0.15 - - [29/Dec/2026:00:50:20 +0900] "GET /api/orders/76 HTTP/1.1" 404 2078
+2026-12-29 01:00:28 [INFO] scheduler: Request processed successfully req_id=req_1_0
+10.0.0.3 - - [29/Dec/2026:01:10:10 +0900] "GET /api/orders/73 HTTP/1.1" 200 1314
+{"timestamp":"2026-12-29T01:20:03+09:00","level":"INFO","component":"auth","message":"Background job completed","duration_ms":664,"user_id":121}
+2026-12-29 01:30:07 [WARN] scheduler: Rate limit approaching threshold=80% req_id=req_1_3
+2026-12-29 01:40:12 [WARN] scheduler: Rate limit approaching threshold=80% req_id=req_1_4
+2026-12-29 01:50:00 [INFO] auth: Request processed successfully req_id=req_1_5
+2026-12-29 02:00:31 [INFO] billing: Request processed successfully req_id=req_2_0
+2026-12-29 02:10:25 [INFO] auth: Request processed successfully req_id=req_2_1
+{"timestamp":"2026-12-29T02:20:27+09:00","level":"WARN","component":"auth","message":"Background job completed","duration_ms":449,"user_id":143}
+10.0.0.11 - - [29/Dec/2026:02:30:39 +0900] "GET /api/orders/85 HTTP/1.1" 404 3077
+2026-12-29 02:40:37 [WARN] api: Rate limit approaching threshold=80% req_id=req_2_4
+2026-12-29 02:50:06 [INFO] auth: Request processed successfully req_id=req_2_5
+10.0.0.11 - - [29/Dec/2026:03:00:39 +0900] "GET /api/orders/89 HTTP/1.1" 200 2375
+10.0.0.2 - - [29/Dec/2026:03:10:38 +0900] "GET /api/orders/61 HTTP/1.1" 200 2262
+10.0.0.11 - - [29/Dec/2026:03:20:28 +0900] "GET /api/orders/16 HTTP/1.1" 200 1998
+10.0.0.9 - - [29/Dec/2026:03:30:31 +0900] "GET /api/orders/41 HTTP/1.1" 200 2783
+10.0.0.17 - - [29/Dec/2026:03:40:13 +0900] "GET /api/orders/62 HTTP/1.1" 200 1532
+2026-12-29 03:50:22 [INFO] auth: Request processed successfully req_id=req_3_5
+10.0.0.12 - - [29/Dec/2026:04:00:34 +0900] "GET /api/orders/42 HTTP/1.1" 200 1301
+{"timestamp":"2026-12-29T04:10:13+09:00","level":"INFO","component":"auth","message":"Slow query detected","duration_ms":757,"user_id":128}
+{"timestamp":"2026-12-29T04:20:28+09:00","level":"INFO","component":"worker","message":"Background job completed","duration_ms":638,"user_id":142}
+2026-12-29 04:30:13 [INFO] auth: Request processed successfully req_id=req_4_3
+{"timestamp":"2026-12-29T04:40:21+09:00","level":"INFO","component":"auth","message":"Slow query detected","duration_ms":89,"user_id":106}
+{"timestamp":"2026-12-29T04:50:15+09:00","level":"INFO","component":"worker","message":"Background job completed","duration_ms":859,"user_id":137}
+10.0.0.20 - - [29/Dec/2026:05:00:00 +0900] "GET /api/orders/36 HTTP/1.1" 404 2743
+2026-12-29 05:10:17 [INFO] api: Request processed successfully req_id=req_5_1
+10.0.0.9 - - [29/Dec/2026:05:20:20 +0900] "GET /api/orders/92 HTTP/1.1" 200 3782
+2026-12-29 05:30:18 [INFO] billing: Request processed successfully req_id=req_5_3
+2026-12-29 05:40:00 [INFO] scheduler: Request processed successfully req_id=req_5_4
+10.0.0.15 - - [29/Dec/2026:05:50:02 +0900] "GET /api/orders/90 HTTP/1.1" 200 2623
+2026-12-29 06:00:19 [INFO] auth: Request processed successfully req_id=req_6_0
+2026-12-29 06:10:26 [INFO] billing: Request processed successfully req_id=req_6_1
+2026-12-29 06:20:27 [INFO] billing: Request processed successfully req_id=req_6_2
+2026-12-29 06:30:18 [INFO] api: Request processed successfully req_id=req_6_3
+2026-12-29 06:40:05 [WARN] billing: Rate limit approaching threshold=80% req_id=req_6_4
+10.0.0.15 - - [29/Dec/2026:06:50:14 +0900] "GET /api/orders/60 HTTP/1.1" 200 3408
+{"timestamp":"2026-12-29T07:00:02+09:00","level":"INFO","component":"worker","message":"Background job completed","duration_ms":460,"user_id":114}
+2026-12-29 07:10:22 [INFO] api: Request processed successfully req_id=req_7_1
+2026-12-29 07:20:22 [INFO] scheduler: Request processed successfully req_id=req_7_2
+2026-12-29 07:30:24 [INFO] api: Request processed successfully req_id=req_7_3
+{"timestamp":"2026-12-29T07:40:30+09:00","level":"INFO","component":"auth","message":"Slow query detected","duration_ms":769,"user_id":104}
+{"timestamp":"2026-12-29T07:50:34+09:00","level":"INFO","component":"auth","message":"Background job completed","duration_ms":658,"user_id":128}
+2026-12-29 08:00:29 [INFO] billing: Request processed successfully req_id=req_8_0
+{"timestamp":"2026-12-29T08:10:25+09:00","level":"INFO","component":"api","message":"Background job completed","duration_ms":859,"user_id":134}
+2026-12-29 08:20:06 [INFO] billing: Request processed successfully req_id=req_8_2
+2026-12-29 08:30:09 [INFO] billing: Request processed successfully req_id=req_8_3
+2026-12-29 08:40:32 [INFO] scheduler: Request processed successfully req_id=req_8_4
+2026-12-29 08:50:01 [INFO] api: Request processed successfully req_id=req_8_5
+2026-12-29 09:00:04 [INFO] scheduler: Request processed successfully req_id=req_9_0
+{"timestamp":"2026-12-29T09:10:07+09:00","level":"INFO","component":"auth","message":"Background job completed","duration_ms":90,"user_id":123}
+10.0.0.3 - - [29/Dec/2026:09:20:02 +0900] "GET /api/orders/68 HTTP/1.1" 200 3863
+2026-12-29 09:30:14 [WARN] api: Rate limit approaching threshold=80% req_id=req_9_3
+2026-12-29 09:40:30 [INFO] auth: Request processed successfully req_id=req_9_4
+10.0.0.7 - - [29/Dec/2026:09:50:29 +0900] "GET /api/orders/3 HTTP/1.1" 200 3127
+2026-12-29 10:00:38 [INFO] scheduler: Request processed successfully req_id=req_10_0
+2026-12-29 10:10:28 [WARN] api: Rate limit approaching threshold=80% req_id=req_10_1
+{"timestamp":"2026-12-29T10:20:29+09:00","level":"INFO","component":"worker","message":"Background job completed","duration_ms":88,"user_id":147}
+{"timestamp":"2026-12-29T10:30:30+09:00","level":"INFO","component":"api","message":"Slow query detected","duration_ms":726,"user_id":142}
+10.0.0.18 - - [29/Dec/2026:10:40:29 +0900] "GET /api/orders/15 HTTP/1.1" 200 3119
+2026-12-29 10:50:11 [INFO] billing: Request processed successfully req_id=req_10_5
+10.0.0.8 - - [29/Dec/2026:11:00:22 +0900] "GET /api/orders/51 HTTP/1.1" 200 1396
+{"timestamp":"2026-12-29T11:10:12+09:00","level":"WARN","component":"api","message":"Background job completed","duration_ms":566,"user_id":111}
+{"timestamp":"2026-12-29T11:20:33+09:00","level":"INFO","component":"api","message":"Slow query detected","duration_ms":886,"user_id":100}
+2026-12-29 11:30:12 [INFO] api: Request processed successfully req_id=req_11_3
+{"timestamp":"2026-12-29T11:40:25+09:00","level":"INFO","component":"api","message":"Background job completed","duration_ms":537,"user_id":106}
+2026-12-29 11:50:29 [INFO] auth: Request processed successfully req_id=req_11_5
+2026-12-29 12:00:18 [INFO] api: Request processed successfully req_id=req_12_0
+2026-12-29 12:10:26 [INFO] billing: Request processed successfully req_id=req_12_1
+{"timestamp":"2026-12-29T12:20:37+09:00","level":"WARN","component":"worker","message":"Background job completed","duration_ms":347,"user_id":146}
+2026-12-29 12:30:22 [INFO] billing: Request processed successfully req_id=req_12_3
+2026-12-29 12:40:03 [WARN] scheduler: Rate limit approaching threshold=80% req_id=req_12_4
+2026-12-29 12:50:07 [INFO] scheduler: Request processed successfully req_id=req_12_5
+2026-12-29 13:00:32 [INFO] scheduler: Request processed successfully req_id=req_13_0
+2026-12-29 13:10:27 [INFO] api: Request processed successfully req_id=req_13_1
+2026-12-29 13:20:35 [INFO] billing: Request processed successfully req_id=req_13_2
+{"timestamp":"2026-12-29T13:30:30+09:00","level":"WARN","component":"api","message":"Slow query detected","duration_ms":134,"user_id":140}
+10.0.0.19 - - [29/Dec/2026:13:40:23 +0900] "GET /api/orders/65 HTTP/1.1" 404 1264
+2026-12-29 13:50:35 [INFO] auth: Request processed successfully req_id=req_13_5
+2026-12-29 14:00:08 [FATAL] billing: Database connection pool exhausted timeout_ms=5000 pool_size=20
+  from /app/services/billing_worker.rb:88:in `charge'
+  from /app/jobs/invoice_job.rb:42:in `perform'
+2026-12-29 14:03:51 [ERROR] db_pool: Connection timeout while executing query retry=1 duration_ms=4225
+2026-12-29 14:07:12 [ERROR] db_pool: Connection timeout while executing query retry=1 duration_ms=3676
+{"timestamp":"2026-12-29T14:10:20+09:00","level":"WARN","component":"worker","message":"Slow query detected","duration_ms":504,"user_id":143}
+2026-12-29 14:13:45 [ERROR] db_pool: Connection timeout while executing query retry=2 duration_ms=3796
+2026-12-29 14:16:57 [ERROR] db_pool: Connection timeout while executing query retry=3 duration_ms=4263
+2026-12-29 14:20:39 [FATAL] billing: Database connection pool exhausted timeout_ms=5000 pool_size=20
+  from /app/services/billing_worker.rb:88:in `charge'
+  from /app/jobs/invoice_job.rb:42:in `perform'
+2026-12-29 14:23:47 [ERROR] db_pool: Connection timeout while executing query retry=3 duration_ms=4867
+2026-12-29 14:26:49 [INFO] auth: Request processed successfully req_id=req_14_8
+2026-12-29 14:30:01 [FATAL] billing: Database connection pool exhausted timeout_ms=5000 pool_size=20
+  from /app/services/billing_worker.rb:88:in `charge'
+  from /app/jobs/invoice_job.rb:42:in `perform'
+2026-12-29 14:33:26 [FATAL] billing: Database connection pool exhausted timeout_ms=5000 pool_size=20
+  from /app/services/billing_worker.rb:88:in `charge'
+  from /app/jobs/invoice_job.rb:42:in `perform'
+2026-12-29 14:36:53 [INFO] billing: Request processed successfully req_id=req_14_11
+2026-12-29 14:40:11 [ERROR] db_pool: Connection timeout while executing query retry=1 duration_ms=3829
+2026-12-29 14:43:58 [INFO] auth: Request processed successfully req_id=req_14_13
+{"timestamp":"2026-12-29T14:46:42+09:00","level":"WARN","component":"auth","message":"Slow query detected","duration_ms":585,"user_id":143}
+2026-12-29 14:50:20 [ERROR] db_pool: Connection timeout while executing query retry=3 duration_ms=5101
+2026-12-29 14:53:49 [ERROR] db_pool: Connection timeout while executing query retry=1 duration_ms=4558
+2026-12-29 14:57:00 [ERROR] db_pool: Connection timeout while executing query retry=1 duration_ms=3850
+2026-12-29 15:00:39 [INFO] billing: Request processed successfully req_id=req_15_0
+2026-12-29 15:10:23 [INFO] scheduler: Request processed successfully req_id=req_15_1
+2026-12-29 15:20:12 [WARN] billing: Rate limit approaching threshold=80% req_id=req_15_2
+{"timestamp":"2026-12-29T15:30:37+09:00","level":"INFO","component":"api","message":"Background job completed","duration_ms":222,"user_id":102}
+10.0.0.20 - - [29/Dec/2026:15:40:07 +0900] "GET /api/orders/85 HTTP/1.1" 200 2612
+2026-12-29 15:50:30 [INFO] billing: Request processed successfully req_id=req_15_5
+{"timestamp":"2026-12-29T16:00:12+09:00","level":"INFO","component":"api","message":"Background job completed","duration_ms":146,"user_id":145}
+2026-12-29 16:10:24 [INFO] api: Request processed successfully req_id=req_16_1
+{"timestamp":"2026-12-29T16:20:36+09:00","level":"WARN","component":"worker","message":"Slow query detected","duration_ms":247,"user_id":149}
+2026-12-29 16:30:17 [INFO] scheduler: Request processed successfully req_id=req_16_3
+2026-12-29 16:40:03 [INFO] billing: Request processed successfully req_id=req_16_4
+{"timestamp":"2026-12-29T16:50:17+09:00","level":"WARN","component":"api","message":"Background job completed","duration_ms":831,"user_id":113}
+2026-12-29 17:00:17 [WARN] billing: Rate limit approaching threshold=80% req_id=req_17_0
+2026-12-29 17:10:37 [INFO] scheduler: Request processed successfully req_id=req_17_1
+{"timestamp":"2026-12-29T17:20:05+09:00","level":"INFO","component":"worker","message":"Background job completed","duration_ms":841,"user_id":110}
+2026-12-29 17:30:34 [INFO] scheduler: Request processed successfully req_id=req_17_3
+10.0.0.16 - - [29/Dec/2026:17:40:24 +0900] "GET /api/orders/13 HTTP/1.1" 200 2904
+2026-12-29 17:50:01 [INFO] api: Request processed successfully req_id=req_17_5
+{"timestamp":"2026-12-29T18:00:30+09:00","level":"WARN","component":"worker","message":"Background job completed","duration_ms":408,"user_id":106}
+2026-12-29 18:10:16 [INFO] api: Request processed successfully req_id=req_18_1
+10.0.0.14 - - [29/Dec/2026:18:20:21 +0900] "GET /api/orders/32 HTTP/1.1" 404 1589
+{"timestamp":"2026-12-29T18:30:10+09:00","level":"WARN","component":"api","message":"Slow query detected","duration_ms":896,"user_id":124}
+2026-12-29 18:40:08 [INFO] auth: Request processed successfully req_id=req_18_4
+2026-12-29 18:50:11 [INFO] auth: Request processed successfully req_id=req_18_5
+2026-12-29 19:00:36 [INFO] api: Request processed successfully req_id=req_19_0
+{"timestamp":"2026-12-29T19:10:08+09:00","level":"WARN","component":"auth","message":"Slow query detected","duration_ms":857,"user_id":129}
+2026-12-29 19:20:19 [INFO] api: Request processed successfully req_id=req_19_2
+2026-12-29 19:30:16 [INFO] auth: Request processed successfully req_id=req_19_3
+2026-12-29 19:40:20 [INFO] auth: Request processed successfully req_id=req_19_4
+2026-12-29 19:50:10 [INFO] billing: Request processed successfully req_id=req_19_5
+2026-12-29 20:00:34 [INFO] auth: Request processed successfully req_id=req_20_0
+10.0.0.1 - - [29/Dec/2026:20:10:39 +0900] "GET /api/orders/43 HTTP/1.1" 200 1730
+2026-12-29 20:20:17 [INFO] billing: Request processed successfully req_id=req_20_2
+2026-12-29 20:30:33 [INFO] api: Request processed successfully req_id=req_20_3
+2026-12-29 20:40:35 [WARN] api: Rate limit approaching threshold=80% req_id=req_20_4
+2026-12-29 20:50:35 [INFO] api: Request processed successfully req_id=req_20_5
+10.0.0.6 - - [29/Dec/2026:21:00:03 +0900] "GET /api/orders/44 HTTP/1.1" 200 865
+2026-12-29 21:10:03 [INFO] auth: Request processed successfully req_id=req_21_1
+10.0.0.10 - - [29/Dec/2026:21:20:15 +0900] "GET /api/orders/70 HTTP/1.1" 404 2830
+10.0.0.20 - - [29/Dec/2026:21:30:13 +0900] "GET /api/orders/66 HTTP/1.1" 200 2382
+2026-12-29 21:40:38 [INFO] billing: Request processed successfully req_id=req_21_4
+10.0.0.4 - - [29/Dec/2026:21:50:21 +0900] "GET /api/orders/38 HTTP/1.1" 200 3659
+10.0.0.6 - - [29/Dec/2026:22:00:00 +0900] "GET /api/orders/34 HTTP/1.1" 404 3100
+{"timestamp":"2026-12-29T22:10:21+09:00","level":"INFO","component":"auth","message":"Slow query detected","duration_ms":425,"user_id":126}
+{"timestamp":"2026-12-29T22:20:22+09:00","level":"INFO","component":"auth","message":"Slow query detected","duration_ms":839,"user_id":146}
+2026-12-29 22:30:12 [INFO] auth: Request processed successfully req_id=req_22_3
+2026-12-29 22:40:19 [INFO] billing: Request processed successfully req_id=req_22_4
+10.0.0.19 - - [29/Dec/2026:22:50:21 +0900] "GET /api/orders/89 HTTP/1.1" 404 3250
+{"timestamp":"2026-12-29T23:00:30+09:00","level":"INFO","component":"api","message":"Background job completed","duration_ms":323,"user_id":141}
+2026-12-29 23:10:23 [INFO] api: Request processed successfully req_id=req_23_1
+{"timestamp":"2026-12-29T23:20:33+09:00","level":"INFO","component":"api","message":"Background job completed","duration_ms":173,"user_id":112}
+2026-12-29 23:30:32 [INFO] api: Request processed successfully req_id=req_23_3
+2026-12-29 23:40:38 [INFO] api: Request processed successfully req_id=req_23_4
+10.0.0.4 - - [29/Dec/2026:23:50:38 +0900] "GET /api/orders/88 HTTP/1.1" 200 3233

@@ -36,6 +36,9 @@ module RuQuery
   def self.connect_db!
     FileUtils.mkdir_p(File.dirname(db_path))
 
+    # ローカル業務ツールとして、ログ・取り込み日時等の保存・検索をローカル時刻（JST）で統一
+    ActiveRecord.default_timezone = :local
+
     ActiveRecord::Base.establish_connection(
       adapter: "sqlite3",
       database: db_path,

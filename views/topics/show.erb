@@ -324,7 +324,62 @@
   });
 </script>
 
-<!-- 4. プロジェクト編集 -->
+<!-- 4. 関連データ・ログバッチ -->
+<div class="rq-card rq-mt-4">
+  <div class="rq-between rq-mb-2">
+    <h2 class="rq-card__title" style="margin: 0;">関連データ・ログバッチ (<%= @import_batches.size %>)</h2>
+    <div class="rq-actions">
+      <a class="rq-text-xs" href="/logs/import">+ ログ取り込み</a>
+      <a class="rq-text-xs" href="/imports">+ データ取り込み</a>
+    </div>
+  </div>
+  <% if @import_batches.empty? %>
+    <p class="rq-text-muted rq-text-sm">まだ取り込みバッチが紐づいていません。</p>
+  <% else %>
+    <% @import_batches.each do |b| %>
+      <div class="rq-note-box rq-mb-2">
+        <div class="rq-between">
+          <div>
+            <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= b.source_type == 'app_log' ? 'red' : 'gray' %>"><%= h(b.source_type) %></span>
+            <strong>#<%= b.id %> <%= h(b.file_name) %></strong>
+            <span class="rq-text-xs rq-text-muted">（<%= format_number(b.record_count) %> 件 / <%= b.imported_at&.strftime("%Y-%m-%d %H:%M") %>）</span>
+          </div>
+          <div class="rq-actions">
+            <% if b.source_type == "app_log" %>
+              <a class="dads-button" data-type="outline" data-size="sm" href="/logs?batch_id=<%= b.id %>">ログを見る</a>
+            <% elsif b.source_type == "metric_csv_xlsx" %>
+              <a class="dads-button" data-type="outline" data-size="sm" href="/records">データを見る</a>
+            <% end %>
+            <form action="/topics/<%= @topic.id %>/items/remove" method="post" style="display: inline;">
+              <input type="hidden" name="item_type" value="ImportBatch">
+              <input type="hidden" name="item_id" value="<%= b.id %>">
+              <button class="dads-button rq-button--danger" data-type="text" data-size="sm" type="submit">解除</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if @available_batches.any? %>
+    <form action="/topics/<%= @topic.id %>/items" method="post" class="rq-actions rq-mt-3" style="padding-top: 10px; border-top: 1px solid var(--rq-border-subtle);">
+      <input type="hidden" name="item_type" value="ImportBatch">
+      <span class="dads-select" style="flex: 1 1 260px;">
+        <span class="dads-select__control">
+          <select class="dads-select__select" data-size="sm" name="item_id">
+            <% @available_batches.each do |b| %>
+              <option value="<%= b.id %>">#<%= b.id %> [<%= h(b.source_type) %>] <%= h(b.file_name) %> (<%= format_number(b.record_count) %>件)</option>
+            <% end %>
+          </select>
+          <%= dads_select_chevron %>
+        </span>
+      </span>
+      <button class="dads-button" data-type="outline" data-size="sm" type="submit">バッチを追加</button>
+    </form>
+  <% end %>
+</div>
+
+<!-- 5. プロジェクト編集 -->
 <details class="rq-card rq-details rq-mt-4">
   <summary>プロジェクト名・まとめメモを編集</summary>
   <form action="/topics/<%= @topic.id %>/update" method="post" class="rq-mt-3">

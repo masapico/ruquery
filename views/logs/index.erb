@@ -1,0 +1,368 @@
+<%
+  level_color = ->(lv) {
+    case lv
+    when "FATAL", "ERROR" then "red"
+    when "WARN" then "orange"
+    when "INFO" then "blue"
+    else "gray"
+    end
+  }
+  miru_qs = query_suffix(@filters.merge(source: "logs"))
+  csv_qs = query_suffix(@filters)
+  period_filtered = @filters[:from].present? || @filters[:to].present?
+  base_without_period = @filters.reject { |k, _| %i[from to].include?(k) }
+
+  # 1段階ズームアウト用のリンク先を計算（batch_id / level / component / q は維持）
+  zoom_out_href = nil
+  if period_filtered
+    t_from = LogEntry.parse_boundary_time(@filters[:from], end_of_day: false)
+    t_to = LogEntry.parse_boundary_time(@filters[:to], end_of_day: true)
+    if t_from && t_to && t_to > t_from
+      span = (t_to - t_from).to_f
+      mid = Time.at((t_from.to_f + t_to.to_f) / 2.0).getlocal
+      next_span, next_gran =
+        if span <= 30
+          [60, "10sec"]
+        elsif span <= 120
+          [600, "1min"]
+        elsif span <= 900
+          [3600, "5min"]
+        elsif span <= 3600
+          [21_600, "10min"]
+        else
+          [nil, "hour"]
+        end
+
+      zoom_out_href =
+        if next_span
+          zf = (mid - (next_span / 2.0)).strftime("%Y-%m-%dT%H:%M:%S")
+          zt = (mid + (next_span / 2.0)).strftime("%Y-%m-%dT%H:%M:%S")
+          "/logs#{query_suffix(base_without_period.merge(from: zf, to: zt, granularity: next_gran))}"
+        else
+          "/logs#{query_suffix(base_without_period.merge(granularity: "hour"))}"
+        end
+    else
+      zoom_out_href = "/logs#{query_suffix(base_without_period.merge(granularity: "hour"))}"
+    end
+  end
+  reset_period_href = "/logs#{query_suffix(base_without_period.merge(granularity: "hour"))}"
+%>
+
+<div class="rq-page-header">
+  <div>
+    <h1 class="rq-page-header__title">ログ解析 ＆ 検索ビューア</h1>
+    <p class="rq-page-header__sub">時間帯別のエラー推移グラフからスパイクをクリックして、該当ログへ即座に絞り込めます。</p>
+  </div>
+  <div class="rq-actions">
+    <a class="dads-button" data-type="solid-fill" data-size="sm" href="/logs/import">ログを取り込む</a>
+    <a class="dads-button" data-type="outline" data-size="sm" href="/miru/<%= miru_qs %>">Miru で開く</a>
+    <a class="dads-button" data-type="outline" data-size="sm" href="/logs/export.csv<%= csv_qs %>">CSV 出力</a>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<!-- 表示中ログの明示 ＆ クイック切替バー -->
+<div class="rq-card rq-card--tight" style="<%= @selected_batch ? 'border-left: 4px solid var(--rq-key); background: #f8fafc;' : '' %>">
+  <div class="rq-between" style="flex-wrap: wrap; gap: 10px;">
+    <div class="rq-actions" style="flex-wrap: wrap; gap: 8px;">
+      <% if @selected_batch %>
+        <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue">個別ログ表示</span>
+        <strong style="font-size: 1.02rem;">#<%= @selected_batch.id %> <%= h(@selected_batch.file_name) %></strong>
+        <span class="rq-text-xs rq-text-muted">
+          （全 <%= format_number(@selected_batch.record_count) %> 件 / 取込: <%= @selected_batch.imported_at&.strftime("%Y-%m-%d %H:%M") %>）
+        </span>
+      <% else %>
+        <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="gray">統合表示</span>
+        <strong>すべてのログ（<%= @log_batches.size %> バッチ統合）</strong>
+      <% end %>
+      <% if period_filtered %>
+        <span class="dads-chip-label rq-chip-sm" data-style="outline" data-color="blue">
+          期間: <%= h(@filters[:from].presence || "〜") %> 〜 <%= h(@filters[:to].presence || "〜") %>
+          <a href="<%= reset_period_href %>" title="期間絞り込みを解除" style="margin-left: 4px; text-decoration: none; font-weight: 700;">×</a>
+        </span>
+      <% end %>
+    </div>
+
+    <div class="rq-actions" style="flex-wrap: wrap; gap: 8px;">
+      <% if @log_batches.any? %>
+        <form action="/logs" method="get" class="rq-actions" style="margin: 0; gap: 6px;">
+          <input type="hidden" name="granularity" value="<%= h(@granularity) %>">
+          <label class="rq-text-xs rq-text-muted" for="log-quick-batch">ログ切替:</label>
+          <span class="dads-select">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="log-quick-batch" name="batch_id" onchange="this.form.submit()">
+                <option value="">すべてのログ（統合）</option>
+                <% @log_batches.each do |b| %>
+                  <option value="<%= b.id %>" <%= "selected" if @filters[:batch_id] == b.id %>>#<%= b.id %> <%= h(b.file_name) %> (<%= format_number(b.record_count) %>件)</option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </form>
+      <% end %>
+
+      <% if @selected_batch %>
+        <a class="dads-button" data-type="outline" data-size="sm" href="/logs">すべて表示に戻す</a>
+        <% if @topics.any? %>
+          <form action="/topics/attach_batch" method="post" class="rq-actions" onsubmit="return this.topic_id.value !== '';" style="margin: 0; gap: 6px;">
+            <input type="hidden" name="item_type" value="ImportBatch">
+            <input type="hidden" name="item_id" value="<%= @selected_batch.id %>">
+            <span class="dads-select">
+              <span class="dads-select__control">
+                <select class="dads-select__select" data-size="sm" name="topic_id" aria-label="紐づけ先プロジェクト">
+                  <option value="">プロジェクトへ追加...</option>
+                  <% @topics.each do |tp| %>
+                    <option value="<%= tp.id %>"><%= h(tp.title) %></option>
+                  <% end %>
+                </select>
+                <%= dads_select_chevron %>
+              </span>
+            </span>
+            <button class="dads-button" data-type="outline" data-size="sm" type="submit"
+                    onclick="const s = this.form.topic_id.value; if (s) { this.form.action = '/topics/' + s + '/items'; }">追加</button>
+          </form>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<% if @highlighted_entry %>
+  <div class="rq-card rq-card--tight" style="border-left: 4px solid var(--rq-accent, #b91c1c);">
+    <div class="rq-between rq-mb-2">
+      <div class="rq-actions">
+        <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= level_color.call(@highlighted_entry.level) %>"><%= h(@highlighted_entry.level) %></span>
+        <strong>ハイライト中のログ（#<%= @highlighted_entry.id %>）</strong>
+        <span class="rq-text-xs rq-text-muted rq-mono"><%= @highlighted_entry.occurred_at&.strftime("%Y-%m-%d %H:%M:%S") %></span>
+        <% if @highlighted_entry.component.present? %>
+          <span class="dads-chip-label rq-chip-sm" data-style="outline" data-color="gray"><%= h(@highlighted_entry.component) %></span>
+        <% end %>
+      </div>
+      <a class="rq-text-xs" href="/logs<%= query_suffix(@filters) %>">閉じる</a>
+    </div>
+    <pre class="rq-text-sm rq-mono" style="margin: 0; white-space: pre-wrap; word-break: break-word;"><%= h(@highlighted_entry.message) %></pre>
+    <% if @highlighted_entry.context_hash.any? %>
+      <div class="rq-text-xs rq-text-muted rq-mono rq-mt-2"><%= h(JSON.generate(@highlighted_entry.context_hash)) %></div>
+    <% end %>
+  </div>
+<% end %>
+
+<!-- KPI サマリー -->
+<div class="rq-summary-grid">
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">該当ログ件数</p>
+    <p class="rq-summary-value"><%= format_number(@total_count) %> <span class="rq-text-xs rq-text-muted">件</span></p>
+  </div>
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">ERROR / FATAL</p>
+    <p class="rq-summary-value rq-text-negative"><%= format_number(@error_count) %> <span class="rq-text-xs rq-text-muted">件</span></p>
+  </div>
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">WARN</p>
+    <p class="rq-summary-value" style="color: #b45309;"><%= format_number(@warn_count) %> <span class="rq-text-xs rq-text-muted">件</span></p>
+  </div>
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">エラー率</p>
+    <p class="rq-summary-value"><%= @error_rate %><span class="rq-text-xs rq-text-muted">%</span></p>
+  </div>
+</div>
+
+<!-- 時間帯別レベル積み上げ棒グラフ -->
+<div class="rq-card">
+  <div class="rq-between rq-mb-2" style="flex-wrap: wrap; gap: 8px;">
+    <div>
+      <h2 class="rq-card__title" style="margin: 0;">時間帯別ログ推移（棒クリックでその時間帯へ絞り込み）</h2>
+      <p class="rq-text-xs rq-text-muted" id="log-chart-meta" style="margin: 2px 0 0;">読み込み中...</p>
+    </div>
+    <div class="rq-actions" style="flex-wrap: wrap; gap: 8px;">
+      <% if period_filtered %>
+        <div class="rq-btn-group" role="group" aria-label="表示期間のズーム操作">
+          <a class="dads-button" data-type="outline" data-size="sm" href="<%= zoom_out_href %>" title="1段階広い時間帯へ戻す">− ズームアウト</a>
+          <a class="dads-button" data-type="outline" data-size="sm" href="<%= reset_period_href %>" title="ログやレベル条件は保ったまま全期間表示へ戻す">全期間に戻す</a>
+        </div>
+      <% end %>
+      <div class="rq-btn-group" role="group" aria-label="集計粒度">
+        <% [["10sec", "10秒"], ["1min", "1分"], ["5min", "5分"], ["10min", "10分"], ["hour", "1時間"], ["day", "日別"]].each do |val, label| %>
+          <a class="dads-button" data-type="<%= @granularity == val ? 'solid-fill' : 'outline' %>" data-size="sm"
+             href="/logs<%= query_suffix(@filters.merge(granularity: val)) %>"><%= label %></a>
+        <% end %>
+      </div>
+    </div>
+  </div>
+  <div style="position: relative; height: 240px;">
+    <canvas id="logs-timeseries-canvas"
+            data-endpoint="/api/logs/timeseries<%= query_suffix(@filters.merge(granularity: @granularity)) %>"
+            data-base-filters="<%= h(@filters.to_json) %>"
+            data-granularity="<%= h(@granularity) %>"></canvas>
+  </div>
+</div>
+
+<!-- 絞り込みフォーム -->
+<div class="rq-card">
+  <form action="/logs" method="get">
+    <input type="hidden" name="granularity" value="<%= h(@granularity) %>">
+    <div class="rq-form-row">
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="log-q">キーワード</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="log-q" type="search" name="q"
+               value="<%= h(@filters[:q]) %>" placeholder="メッセージ・出力元・context を検索...">
+      </div>
+
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="log-level">レベル</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="log-level" name="level">
+              <option value="">すべて</option>
+              <option value="error_up" <%= "selected" if @filters[:level] == "error_up" %>>ERROR 以上 (FATAL+ERROR)</option>
+              <option value="warn_up" <%= "selected" if @filters[:level] == "warn_up" %>>WARN 以上</option>
+              <% LogEntry::LEVELS.each do |lv| %>
+                <option value="<%= lv %>" <%= "selected" if @filters[:level]&.upcase == lv %>><%= lv %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="log-comp">出力元（ソース）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="log-comp" name="component">
+              <option value="">すべて</option>
+              <% @components.each do |c| %>
+                <option value="<%= h(c) %>" <%= "selected" if @filters[:component] == c %>><%= h(c) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="log-batch">取り込みバッチ</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="log-batch" name="batch_id">
+              <option value="">すべて</option>
+              <% @log_batches.each do |b| %>
+                <option value="<%= b.id %>" <%= "selected" if @filters[:batch_id] == b.id %>>#<%= b.id %> <%= h(b.file_name) %> (<%= format_number(b.record_count) %>件)</option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="rq-form-row rq-mt-2">
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="log-from">開始日時 (from)</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="log-from" type="text" name="from"
+               value="<%= h(@filters[:from]) %>" placeholder="例: 2026-12-29T10:00:00">
+      </div>
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="log-to">終了日時 (to)</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="log-to" type="text" name="to"
+               value="<%= h(@filters[:to]) %>" placeholder="例: 2026-12-29T10:59:59">
+      </div>
+      <div class="rq-field" style="align-self: flex-end;">
+        <div class="rq-actions">
+          <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">絞り込む</button>
+          <% if @filters.any? %>
+            <a class="dads-button" data-type="outline" data-size="sm" href="/logs">条件をクリア</a>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- ログ一覧テーブル -->
+<div class="rq-card">
+  <div class="rq-between rq-mb-2">
+    <h2 class="rq-card__title" style="margin: 0;">ログ一覧（<%= format_number(@total_count) %> 件中 <%= @entries.size %> 件表示 / <%= @page %>/<%= @total_pages %> ページ）</h2>
+  </div>
+
+  <% if @entries.empty? %>
+    <p class="rq-text-muted rq-text-sm" style="margin: 0;">
+      条件に一致するログがありません。<a href="/logs/import">ログ取り込み画面</a>からファイルを取り込むか、<code>bundle exec rake db:seed</code> でサンプルログを投入してください。
+    </p>
+  <% else %>
+    <div class="dads-table rq-table-scroll" data-size="dense" data-row-stripe data-row-hover-highlight>
+      <table class="dads-table__table" data-cell-border="bottom">
+        <thead>
+          <tr>
+            <th class="dads-table__col-header rq-nowrap">発生日時</th>
+            <th class="dads-table__col-header rq-nowrap">レベル</th>
+            <th class="dads-table__col-header rq-nowrap">出力元</th>
+            <th class="dads-table__col-header">メッセージ / コンテキスト</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @entries.each do |entry| %>
+            <tr id="log-<%= entry.id %>" style="<%= 'background: #fef2f2;' if @highlighted_entry && @highlighted_entry.id == entry.id %>">
+              <td class="rq-nowrap rq-mono rq-text-xs"><%= entry.occurred_at&.strftime("%Y-%m-%d %H:%M:%S") %></td>
+              <td class="rq-nowrap">
+                <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= level_color.call(entry.level) %>"><%= h(entry.level) %></span>
+              </td>
+              <td class="rq-nowrap rq-text-xs">
+                <% if entry.component.present? %>
+                  <a href="/logs<%= query_suffix(@filters.merge(component: entry.component)) %>"><%= h(entry.component) %></a>
+                <% else %>
+                  <span class="rq-text-muted">（未指定）</span>
+                <% end %>
+              </td>
+              <td style="min-width: 320px;">
+                <div class="rq-mono rq-text-xs" style="word-break: break-word;">
+                  <%= highlight_terms(entry.first_line, @search_terms) %>
+                </div>
+                <% if entry.multiline? || entry.context_hash.any? %>
+                  <details class="rq-mt-1">
+                    <summary class="rq-text-xs rq-text-muted" style="cursor: pointer;">
+                      <%= entry.multiline? ? "スタックトレース・詳細を展開" : "context (#{entry.context_hash.size} 項目)" %>
+                    </summary>
+                    <% if entry.multiline? %>
+                      <pre class="rq-mono rq-text-xs rq-mt-1" style="margin-bottom: 6px; padding: 8px; background: #f8fafc; border-radius: 4px; overflow-x: auto; white-space: pre-wrap;"><%= highlight_terms(entry.message, @search_terms) %></pre>
+                    <% end %>
+                    <% if entry.context_hash.any? %>
+                      <div class="rq-mono rq-text-xs" style="padding: 6px 8px; background: #f1f5f9; border-radius: 4px; word-break: break-all;">
+                        <%= highlight_terms(JSON.generate(entry.context_hash), @search_terms) %>
+                      </div>
+                    <% end %>
+                  </details>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @total_pages > 1 %>
+      <div class="rq-between rq-mt-3">
+        <div>
+          <% if @page > 1 %>
+            <a class="dads-button" data-type="outline" data-size="sm" href="/logs<%= query_suffix(@filters.merge(granularity: @granularity, page: @page - 1)) %>">← 前のページ</a>
+          <% end %>
+        </div>
+        <span class="rq-text-xs rq-text-muted">ページ <%= @page %> / <%= @total_pages %></span>
+        <div>
+          <% if @page < @total_pages %>
+            <a class="dads-button" data-type="outline" data-size="sm" href="/logs<%= query_suffix(@filters.merge(granularity: @granularity, page: @page + 1)) %>">次のページ →</a>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>
+
+<script src="/js/logs_viewer.js" defer></script>

@@ -1,8 +1,9 @@
 <div class="rq-page-header">
   <div>
     <h1 class="rq-page-header__title">データ取り込み</h1>
-    <p class="rq-page-header__sub">CSV（UTF-8 / Shift_JIS 自動判定）・Excel（.xlsx）・資料ファイルを取り込み、バッチ単位で管理します。</p>
+    <p class="rq-page-header__sub">CSV（UTF-8 / Shift_JIS 自動判定）・Excel（.xlsx）・資料ファイル・ログを取り込み、バッチ単位で管理します。</p>
   </div>
+  <a class="dads-button" data-type="outline" data-size="sm" href="/logs/import">ログ取り込み（プレビュー・形式定義付き）</a>
 </div>
 
 <% if @flash_notice %>
@@ -37,7 +38,7 @@
 
       <div class="rq-field rq-field--grow">
         <label class="rq-label" for="imp-file">ファイル *</label>
-        <input class="rq-file-input" id="imp-file" type="file" name="file" accept=".csv,.xlsx,.pdf,.txt,.md" required>
+        <input class="rq-file-input" id="imp-file" type="file" name="file" accept=".csv,.xlsx,.pdf,.txt,.md,.log,.jsonl,.ndjson,.json,.tsv" required>
       </div>
     </div>
 
@@ -97,10 +98,15 @@
               </td>
               <td class="rq-nowrap"><code title="<%= h(batch.file_hash) %>"><%= h(batch.file_hash[0, 10]) %>…</code></td>
               <td class="rq-nowrap">
-                <form action="/imports/<%= batch.id %>/delete" method="post"
-                      onsubmit="return confirm('Batch #<%= batch.id %>（<%= h(batch.file_name) %>）と紐づくレコードを削除しますか？');">
-                  <button class="dads-button rq-button--danger" data-type="outline" data-size="sm" type="submit">削除（ロールバック）</button>
-                </form>
+                <div class="rq-actions">
+                  <% if batch.source_type == "app_log" && batch.success? %>
+                    <a class="dads-button" data-type="outline" data-size="sm" href="/logs?batch_id=<%= batch.id %>">ログを見る</a>
+                  <% end %>
+                  <form action="/imports/<%= batch.id %>/delete" method="post" style="display: inline;"
+                        onsubmit="return confirm('Batch #<%= batch.id %>（<%= h(batch.file_name) %>）と紐づくレコードを削除しますか？');">
+                    <button class="dads-button rq-button--danger" data-type="outline" data-size="sm" type="submit">削除（ロールバック）</button>
+                  </form>
+                </div>
               </td>
             </tr>
             <% if batch.failed? && batch.error_message.present? %>

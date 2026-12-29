@@ -21,6 +21,8 @@ module RuQueryTestHelper
     Topic.delete_all
     Document.delete_all
     MiruSnapshot.delete_all
+    LogEntry.delete_all
+    LogFormat.delete_all
     Metric.delete_all
     ImportBatch.delete_all
     ActiveRecord::Base.connection.execute("DELETE FROM search_entries")

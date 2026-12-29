@@ -1,7 +1,7 @@
 <div class="rq-page-header">
   <div>
     <h1 class="rq-page-header__title">横断検索（SQLite FTS5）</h1>
-    <p class="rq-page-header__sub">資料・メモ、Miru スナップショット（吹き出しコメント含む）、定期データをまとめて検索します。</p>
+    <p class="rq-page-header__sub">資料・メモ、Miru スナップショット（吹き出しコメント含む）、プロジェクト、タスク、定期データ、ログをまとめて検索します。</p>
   </div>
   <form action="/search/rebuild" method="post">
     <input type="hidden" name="q" value="<%= h(@q) %>">
@@ -34,6 +34,7 @@
     <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Topic' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Topic">プロジェクト (<%= @counts['Topic'].to_i %>)</a>
     <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Task' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Task">タスク (<%= @counts['Task'].to_i %>)</a>
     <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Metric' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Metric">定期データ (<%= @counts['Metric'].to_i %>)</a>
+    <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'LogEntry' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=LogEntry">ログ (<%= @counts['LogEntry'].to_i %>)</a>
   </div>
 
   <% if @results.empty? %>
@@ -47,6 +48,7 @@
          when "MiruSnapshot" then ["スナップショット", "green"]
          when "Topic" then ["プロジェクト", "blue"]
          when "Task" then ["タスク", "orange"]
+         when "LogEntry" then ["ログ", "red"]
          else ["定期データ", "gray"]
          end %>
       <div class="rq-card rq-card--tight">

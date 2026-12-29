@@ -1,0 +1,192 @@
+<div class="rq-page-header">
+  <div>
+    <p class="rq-text-xs rq-mb-2" style="margin-top: 0;"><a href="/logs">← ログ解析ビューアへ戻る</a></p>
+    <h1 class="rq-page-header__title">ログ取り込み（プレビュー付き）</h1>
+    <p class="rq-page-header__sub">ファイルを選んで先頭 30 行のパース結果をプレビュー確認してから取り込めます。独自の形式はプロファイル保存して再利用できます。</p>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="rq-card">
+  <h2 class="rq-card__title">1. ファイル選択 ＆ 解析形式の設定</h2>
+
+  <form id="log-import-form" action="/logs/import" method="post" enctype="multipart/form-data">
+    <div class="rq-form-row">
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="log-file">ログファイル *</label>
+        <input class="rq-file-input" id="log-file" type="file" name="file" accept=".log,.txt,.jsonl,.ndjson,.json,.csv,.tsv" required>
+      </div>
+
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="log-parser-type">解析形式（パーサー）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="log-parser-type" name="parser_type">
+              <option value="auto">自動判定 (標準テキスト / JSONL / アクセスログ)</option>
+              <option value="standard">標準テキストログ</option>
+              <option value="jsonl">JSON Lines (.jsonl / .ndjson)</option>
+              <option value="access_log">Apache / Nginx アクセスログ</option>
+              <option value="csv_tsv">CSV / TSV ログ（Windows イベントログ等）</option>
+              <option value="regex">カスタム正規表現（名前付きキャプチャ）</option>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="log-dataset-name">デフォルト出力元（任意）</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="log-dataset-name" type="text" name="dataset_name"
+               placeholder="行に出力元が無い時の補完名（例: api-server）">
+      </div>
+    </div>
+
+    <% if @log_formats.any? %>
+      <div class="rq-mt-3" style="padding: 10px 12px; background: #f8fafc; border-radius: 6px;">
+        <div class="rq-text-xs rq-text-muted rq-mb-2">保存済み形式プロファイルを適用:</div>
+        <div class="rq-actions" style="flex-wrap: wrap;">
+          <% @log_formats.each do |fmt| %>
+            <button type="button" class="dads-button rq-apply-format-btn" data-type="outline" data-size="sm"
+                    data-format="<%= h(fmt.to_h_for_ui.to_json) %>">
+              <%= h(fmt.name) %> (<%= h(fmt.parser_type) %>)
+            </button>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <!-- CSV / TSV 用オプションパネル -->
+    <div id="panel-csv-tsv" class="rq-mt-3" hidden style="padding: 12px; border: 1px solid var(--rq-border-subtle); border-radius: 6px;">
+      <div class="rq-text-sm" style="font-weight: 600; margin-bottom: 8px;">CSV / TSV 列マッピング（未指定時はヘッダ名から自動推定）</div>
+      <div class="rq-form-row">
+        <div class="rq-field rq-field--sm">
+          <label class="rq-label" for="csv-delimiter">区切り文字</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="csv-delimiter" name="delimiter">
+                <option value="">自動判定</option>
+                <option value="comma">カンマ (,)</option>
+                <option value="tab">タブ (TSV)</option>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="csv-time-col">日時列</label>
+          <input class="dads-input-text__input rq-input-full" data-size="sm" id="csv-time-col" name="time_col" list="csv-headers-list" placeholder="自動推定">
+        </div>
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="csv-level-col">レベル列</label>
+          <input class="dads-input-text__input rq-input-full" data-size="sm" id="csv-level-col" name="level_col" list="csv-headers-list" placeholder="自動推定">
+        </div>
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="csv-comp-col">出力元（ソース）列</label>
+          <input class="dads-input-text__input rq-input-full" data-size="sm" id="csv-comp-col" name="component_col" list="csv-headers-list" placeholder="自動推定">
+        </div>
+        <div class="rq-field rq-field--grow">
+          <label class="rq-label" for="csv-msg-col">メッセージ列</label>
+          <input class="dads-input-text__input rq-input-full" data-size="sm" id="csv-msg-col" name="message_col" list="csv-headers-list" placeholder="自動推定">
+        </div>
+      </div>
+      <datalist id="csv-headers-list"></datalist>
+    </div>
+
+    <!-- カスタム正規表現用オプションパネル -->
+    <div id="panel-regex" class="rq-mt-3" hidden style="padding: 12px; border: 1px solid var(--rq-border-subtle); border-radius: 6px;">
+      <div class="rq-text-sm" style="font-weight: 600; margin-bottom: 6px;">カスタム正規表現（Ruby 名前付きキャプチャ）</div>
+      <p class="rq-text-xs rq-text-muted" style="margin: 0 0 8px;">
+        <code>(?&lt;time&gt;...)</code>・<code>(?&lt;level&gt;...)</code>・<code>(?&lt;component&gt;...)</code>・<code>(?&lt;message&gt;...)</code> を指定します。その他の名前付きキャプチャは自動で <code>context</code>（JSON）に保存されます。
+      </p>
+      <div class="rq-field rq-mb-2">
+        <input class="dads-input-text__input rq-input-full rq-mono" data-size="sm" id="log-regex-pattern" type="text" name="pattern"
+               placeholder='例: ^(?<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+\[(?<level>\w+)\]\s+(?<component>\S+):\s*(?<message>.*)$'>
+      </div>
+      <div class="rq-actions rq-mb-2" style="flex-wrap: wrap;">
+        <span class="rq-text-xs rq-text-muted">テンプレートを挿入:</span>
+        <% @regex_templates.each do |tpl| %>
+          <button type="button" class="dads-button rq-regex-tpl-btn" data-type="outline" data-size="sm"
+                  data-pattern="<%= h(tpl[:pattern]) %>"><%= h(tpl[:label]) %></button>
+        <% end %>
+      </div>
+      <label class="dads-checkbox" data-size="sm">
+        <span class="dads-checkbox__checkbox">
+          <input type="hidden" name="multiline" value="0">
+          <input class="dads-checkbox__input" type="checkbox" id="log-multiline" name="multiline" value="1" checked>
+        </span>
+        <span class="dads-checkbox__label">マッチしない継続行（スタックトレース等）を直前のログメッセージへ結合する</span>
+      </label>
+    </div>
+
+    <!-- プロファイル保存＆実行 -->
+    <div class="rq-between rq-mt-3" style="flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid var(--rq-border-subtle);">
+      <div class="rq-actions" style="flex-wrap: wrap;">
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" name="allow_duplicate" value="1">
+          </span>
+          <span class="dads-checkbox__label">同一ファイルの再取り込みを許可</span>
+        </label>
+        <input class="dads-input-text__input" data-size="sm" id="save-format-name" type="text" name="save_format_name"
+               placeholder="この形式を保存する場合の名称（regex / csv_tsv）" style="width: 280px;" hidden>
+      </div>
+      <div class="rq-actions">
+        <button type="button" class="dads-button" data-type="outline" data-size="sm" id="btn-run-preview">プレビュー更新</button>
+        <button type="submit" class="dads-button" data-type="solid-fill" data-size="sm">この設定で取り込みを実行</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- リアルタイムプレビュー -->
+<div class="rq-card">
+  <div class="rq-between rq-mb-2" style="flex-wrap: wrap; gap: 8px;">
+    <h2 class="rq-card__title" style="margin: 0;">2. パース結果プレビュー（先頭 30 件）</h2>
+    <div id="preview-stats" class="rq-text-xs rq-text-muted">ファイルを選択すると自動でプレビューが表示されます。</div>
+  </div>
+  <div id="preview-error" class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error" hidden></div>
+  <div id="preview-container">
+    <p class="rq-text-sm rq-text-muted" style="margin: 0;">まだファイルが選択されていません。</p>
+  </div>
+</div>
+
+<% if @log_formats.any? %>
+  <div class="rq-card">
+    <h2 class="rq-card__title">保存済みログ形式プロファイル</h2>
+    <div class="dads-table rq-table-scroll" data-size="dense" data-row-stripe>
+      <table class="dads-table__table" data-cell-border="bottom">
+        <thead>
+          <tr>
+            <th class="dads-table__col-header">名称</th>
+            <th class="dads-table__col-header">種別</th>
+            <th class="dads-table__col-header">パターン / 設定</th>
+            <th class="dads-table__col-header">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @log_formats.each do |fmt| %>
+            <tr>
+              <td class="rq-nowrap"><strong><%= h(fmt.name) %></strong></td>
+              <td class="rq-nowrap"><code><%= h(fmt.parser_type) %></code></td>
+              <td class="rq-mono rq-text-xs"><%= h(fmt.parser_type == "regex" ? fmt.pattern : fmt.opts.to_json) %></td>
+              <td class="rq-nowrap">
+                <form action="/logs/formats/<%= fmt.id %>/delete" method="post" style="display: inline;"
+                      onsubmit="return confirm('プロファイル「<%= h(fmt.name) %>」を削除しますか？');">
+                  <button class="dads-button rq-button--danger" data-type="outline" data-size="sm" type="submit">削除</button>
+                </form>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+
+<script src="/js/logs_import.js" defer></script>

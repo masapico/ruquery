@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290009) do
+ActiveRecord::Schema[8.1].define(version: 202612290010) do
   create_table "dashboard_widgets", force: :cascade do |t|
     t.string "title", null: false
     t.string "widget_type", null: false
@@ -62,6 +62,33 @@ ActiveRecord::Schema[8.1].define(version: 202612290009) do
     t.datetime "updated_at", null: false
     t.index ["imported_at"], name: "index_import_batches_on_imported_at"
     t.index ["source_type", "file_hash"], name: "index_import_batches_on_source_type_and_file_hash"
+  end
+
+  create_table "log_entries", force: :cascade do |t|
+    t.integer "import_batch_id", null: false
+    t.datetime "occurred_at", null: false
+    t.string "level", default: "INFO", null: false
+    t.string "component", default: "", null: false
+    t.text "message", default: "", null: false
+    t.text "context"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["component"], name: "index_log_entries_on_component"
+    t.index ["import_batch_id", "occurred_at"], name: "index_log_entries_on_import_batch_id_and_occurred_at"
+    t.index ["import_batch_id"], name: "index_log_entries_on_import_batch_id"
+    t.index ["level", "occurred_at"], name: "index_log_entries_on_level_and_occurred_at"
+    t.index ["level"], name: "index_log_entries_on_level"
+    t.index ["occurred_at"], name: "index_log_entries_on_occurred_at"
+  end
+
+  create_table "log_formats", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "parser_type", default: "regex", null: false
+    t.text "pattern", default: "", null: false
+    t.text "options"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_log_formats_on_name", unique: true
   end
 
   create_table "metrics", force: :cascade do |t|
@@ -142,6 +169,7 @@ ActiveRecord::Schema[8.1].define(version: 202612290009) do
   add_foreign_key "documents", "import_batches"
   add_foreign_key "evidence_links", "documents"
   add_foreign_key "evidence_links", "miru_snapshots"
+  add_foreign_key "log_entries", "import_batches"
   add_foreign_key "metrics", "import_batches"
   add_foreign_key "tasks", "documents"
   add_foreign_key "tasks", "miru_snapshots"

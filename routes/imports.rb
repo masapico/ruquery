@@ -48,12 +48,12 @@ class RuQueryApp < Sinatra::Base
     redirect "/imports" unless response.redirect?
   end
 
-  # 取り込みバッチ単位での削除（ImportBatch の dependent: :destroy により明細も同時削除）
+  # 取り込みバッチ単位での削除（ImportBatch の dependent 設定により明細も同時削除）
   post "/imports/:id/delete" do
     batch = ImportBatch.find_by(id: params[:id])
     if batch
       name = batch.file_name
-      count = batch.metrics.count
+      count = batch.record_count
       batch.destroy!
       session[:flash_notice] = "Batch ##{params[:id]}（#{name} / #{count} 件）を削除しました。"
     else

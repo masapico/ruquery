@@ -161,6 +161,39 @@
     setBridgeStatus(`「${label}」(${rows.length.toLocaleString("ja-JP")} 件) を読み込みました`);
   }
 
+  async function loadLogsIntoMiru(filters) {
+    const clean = {};
+    ["q", "level", "component", "batch_id", "from", "to"].forEach((k) => {
+      if (filters[k]) clean[k] = filters[k];
+    });
+
+    const qs = new URLSearchParams(clean).toString();
+    setBridgeStatus("RuQuery からログを読み込み中...");
+    const res = await fetch(`/api/logs.json${qs ? `?${qs}` : ""}`);
+    if (!res.ok) throw new Error(`ログ取得に失敗しました (HTTP ${res.status})`);
+
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      setBridgeStatus("対象ログが 0 件でした", true);
+      return;
+    }
+
+    await feedFileToMiru(JSON.stringify(rows), "ruquery_logs.json");
+
+    bridgeState.currentDataset = "";
+    bridgeState.currentFilters = clean;
+    bridgeState.snapshot = null;
+    bridgeState.mode = "free";
+    updateBridgeUI();
+
+    const recordsLink = document.getElementById("rq-records-link");
+    if (recordsLink) {
+      recordsLink.href = `/logs${qs ? `?${qs}` : ""}`;
+      recordsLink.textContent = "ログ一覧を見る";
+    }
+    setBridgeStatus(`ログ (${rows.length.toLocaleString("ja-JP")} 件) を読み込みました`);
+  }
+
   async function loadSnapshotIntoMiru(snapshotId, mode) {
     const useLatest = mode === "latest";
     const endpoint = useLatest ? `/api/snapshots/${snapshotId}/latest` : `/api/snapshots/${snapshotId}`;
@@ -709,6 +742,19 @@
 
     if (snapshotId) {
       loadSnapshotIntoMiru(snapshotId, mode).catch((err) => setBridgeStatus(err.message, true));
+      return;
+    }
+
+    if (params.get("source") === "logs") {
+      const logFilters = {
+        q: params.get("q") || "",
+        level: params.get("level") || "",
+        component: params.get("component") || "",
+        batch_id: params.get("batch_id") || "",
+        from: params.get("from") || "",
+        to: params.get("to") || ""
+      };
+      loadLogsIntoMiru(logFilters).catch((err) => setBridgeStatus(err.message, true));
       return;
     }
 

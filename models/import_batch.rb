@@ -12,8 +12,12 @@ class ImportBatch < ActiveRecord::Base
   # dependent: :destroy により、ImportBatch#destroy! を呼ぶと紐づく子レコードも一括削除される
   has_many :metrics, dependent: :destroy
   has_many :documents, dependent: :destroy
+  # ログは大量になりやすいため、before_destroy で FTS5 を単一 SQL 削除＋delete_all で高速ロールバック
+  has_many :log_entries, dependent: :delete_all
   has_many :topic_items, as: :item, dependent: :destroy
   has_many :topics, through: :topic_items
+
+  before_destroy :cleanup_log_search_entries, prepend: true
 
   validates :source_type, :file_name, :file_hash, :status, presence: true
 
@@ -33,5 +37,11 @@ class ImportBatch < ActiveRecord::Base
 
   def failed?
     status == "failed"
+  end
+
+  private
+
+  def cleanup_log_search_entries
+    Services::SearchIndex.remove_logs_for_batch!(id)
   end
 end

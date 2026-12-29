@@ -13,7 +13,7 @@
 
 module Services
   class SearchIndex
-    ITEM_TYPES = %w[Document MiruSnapshot Metric Topic Task].freeze
+    ITEM_TYPES = %w[Document MiruSnapshot Metric Topic Task LogEntry].freeze
 
     class << self
       def upsert!(record)
@@ -55,6 +55,23 @@ module Services
         end
       end
 
+      # LogImporter は insert_all! を使うため、バッチ単位で FTS5 インデックスへ一括同期する
+      def index_logs_for_batch!(batch)
+        ActiveRecord::Base.transaction do
+          batch.log_entries.find_each { |entry| upsert!(entry) }
+        end
+      end
+
+      # ログバッチ削除時に紐づく FTS5 エントリを単一 SQL で一括削除する
+      def remove_logs_for_batch!(batch_id)
+        conn = ActiveRecord::Base.connection
+        sql = ActiveRecord::Base.sanitize_sql_array([
+          "DELETE FROM search_entries WHERE item_type = 'LogEntry' AND item_id IN (SELECT id FROM log_entries WHERE import_batch_id = ?)",
+          batch_id.to_i
+        ])
+        conn.execute(sql)
+      end
+
       # 全モデルのレコードから FTS5 インデックスを再構築する（rake search:rebuild 用）
       def rebuild!
         count = 0
@@ -65,6 +82,7 @@ module Services
           Metric.find_each { |m| upsert!(m); count += 1 }
           Topic.find_each { |t| upsert!(t); count += 1 }
           Task.find_each { |tk| upsert!(tk); count += 1 }
+          LogEntry.find_each { |le| upsert!(le); count += 1 }
         end
         count
       end
@@ -154,6 +172,19 @@ module Services
             body: record.note.to_s,
             tags: [record.status, record.context.presence].compact.join(", "),
             reference_date: (record.due_on || record.updated_at&.to_date)&.iso8601.to_s
+          }
+        when LogEntry
+          ctx_text = record.context.is_a?(Hash) ? record.context.map { |k, v| "#{k}: #{v}" }.join(" ") : ""
+          first = record.first_line
+          short_msg = first.length > 80 ? "#{first.slice(0, 80)}…" : first
+          {
+            item_type: "LogEntry",
+            item_id: record.id,
+            title: "[#{record.level}] #{record.component.presence || 'log'} — #{short_msg}",
+            subtitle: [record.occurred_at&.strftime("%Y-%m-%d %H:%M:%S"), record.component.presence].compact.join(" / "),
+            body: [record.message, ctx_text].reject(&:blank?).join("\n"),
+            tags: [record.level, record.component.presence].compact.join(", "),
+            reference_date: record.occurred_at&.to_date&.iso8601.to_s
           }
         end
       end
@@ -254,6 +285,8 @@ module Services
           "/topics/#{item_id}"
         when "Task"
           "/tasks?highlight=#{item_id}"
+        when "LogEntry"
+          "/logs?highlight=#{item_id}"
         else
           "/"
         end

@@ -50,6 +50,82 @@ class RuQueryApp < Sinatra::Base
     Services::MetricExporter.new(relation).to_miru_json
   end
 
+  # --- Phase 4: ログ解析・プレビュー・Miru 連携 API ---
+
+  # ログ取り込み前の先頭プレビュー（Services::LogParser を本取り込みと完全共有）
+  post "/api/logs/preview" do
+    content_type :json
+    payload = parse_json_body
+
+    sample_text = payload["sample_text"].to_s
+    if sample_text.strip.empty?
+      return { entries: [], stats: { total_lines: 0, parsed_entries: 0, matched_count: 0, fallback_count: 0, headers: [] }, error: nil }.to_json
+    end
+
+    parser_type = payload["parser_type"].to_s.strip.presence || "auto"
+    pattern = payload["pattern"].to_s
+    options = payload["options"].is_a?(Hash) ? payload["options"] : {}
+    default_component = payload["dataset_name"].to_s.strip
+
+    parser = Services::LogParser.new(
+      parser_type: parser_type,
+      pattern: pattern,
+      options: options,
+      default_component: default_component
+    )
+    res = parser.parse_text(sample_text, max_entries: 30)
+
+    formatted_entries = res[:entries].map do |e|
+      {
+        occurred_at: e[:occurred_at]&.strftime("%Y-%m-%d %H:%M:%S"),
+        level: e[:level],
+        component: e[:component],
+        message: e[:message],
+        context: e[:context],
+        matched_rule: e[:matched_rule]
+      }
+    end
+
+    {
+      entries: formatted_entries,
+      stats: res[:stats],
+      error: res[:error]
+    }.to_json
+  end
+
+  # 時間帯別・レベル別のログ件数集計（/logs の Chart.js 積み上げ棒グラフ用）
+  get "/api/logs/timeseries" do
+    content_type :json
+    filters = {
+      q: params[:q].to_s.strip.presence,
+      level: params[:level].to_s.strip.presence,
+      component: params[:component].to_s.strip.presence,
+      batch_id: params[:batch_id].to_i.positive? ? params[:batch_id].to_i : nil,
+      from: params[:from].to_s.strip.presence,
+      to: params[:to].to_s.strip.presence
+    }.compact
+
+    relation = LogEntry.filter(filters)
+    Services::LogAggregator.new(relation, granularity: params[:granularity].presence || "hour").call.to_json
+  end
+
+  # `/miru/?source=logs` へそのまま流し込めるログのフラット JSON 配列
+  get "/api/logs.json" do
+    content_type :json
+    filters = {
+      q: params[:q].to_s.strip.presence,
+      level: params[:level].to_s.strip.presence,
+      component: params[:component].to_s.strip.presence,
+      batch_id: params[:batch_id].to_i.positive? ? params[:batch_id].to_i : nil,
+      from: params[:from].to_s.strip.presence,
+      to: params[:to].to_s.strip.presence
+    }.compact
+
+    limit = [[params.fetch("limit", "5000").to_i, 1].max, 20_000].min
+    relation = LogEntry.filter(filters).chronological
+    Services::LogExporter.new(relation).to_miru_json(limit: limit)
+  end
+
   # 保存済みスナップショット一覧（メタデータ）
   get "/api/snapshots" do
     content_type :json
