@@ -25,6 +25,7 @@ git submodule update --init --recursive
 - **テスト実行**：`bundle exec rake test`
 - **FTS5 検索インデックス再構築**：`bundle exec rake search:rebuild`
 - **DB マイグレーション状態確認**：`bundle exec rake db:status`
+- **DB 初期化・マイグレーション再実行**：`bundle exec rake db:reset`
 
 ---
 
@@ -75,6 +76,9 @@ powershell -ExecutionPolicy Bypass -File bin\package.ps1 -RubyDir C:\tools\ruby-
 | `RUQUERY_BIND` | `127.0.0.1` | バインドアドレス |
 | `RUQUERY_PORT` | `4567` | 待ち受けポート番号 |
 | `RUQUERY_DB` | `db/app.sqlite3` | SQLite DB ファイルの保存先パス |
+| `RUQUERY_ASYNC_IMPORT_BYTES` | `1048576`（1 MB） | バックグラウンド非同期取り込みへ切り替えるファイルサイズしきい値（バイト、`0` で常に非同期） |
+| `RUQUERY_SESSION_SECRET` | （未設定時は `db/.session_secret` に自動生成） | Cookie セッション署名用シークレット（64 バイト以上） |
+| `SQL_LOG` | （未設定） | `1` を指定すると開発環境で発行 SQL を標準出力へ出力 |
 
 ---
 
@@ -84,5 +88,5 @@ powershell -ExecutionPolicy Bypass -File bin\package.ps1 -RubyDir C:\tools\ruby-
 
 1. 起動中の RuQuery サーバーを終了します（コンソールウィンドウで `Ctrl+C`）。
 2. 新しいバージョンのパッケージを別フォルダに展開します。
-3. 旧フォルダから `db/app.sqlite3`（および存在する場合は `db/uploads/`）を新フォルダの `db/` へコピーします。
+3. 旧フォルダから `db/app.sqlite3`（SQLite WAL モード使用のため、`-wal` / `-shm` が残っている場合はあわせて）と、存在する場合は `db/uploads/` を新フォルダの `db/` へコピーします。
 4. 新フォルダの `bin\start.bat` を起動すると、差分マイグレーションが自動適用され、既存データを引き継いだまま起動します。
