@@ -215,4 +215,30 @@ class DocumentsAndSearchTest < Minitest::Test
     assert_includes pane, "<mark>対応事項</mark>"
     refute_includes pane, "表紙タイトル"
   end
+
+  def test_highlight_terms_is_case_insensitive_and_safe_for_html_entities
+    doc = Document.create!(
+      title: "生成AIガイド",
+      doc_type: "note",
+      body_text: "生成AIとR&Dガイドライン <v1>（amp検証含む）"
+    )
+
+    get "/search", q: "ai"
+    assert last_response.ok?
+    assert_includes last_response.body, "<mark>AI</mark>"
+
+    get "/documents/#{doc.id}", q: "ai"
+    assert last_response.ok?
+    pane = last_response.body[/<div id="doc-pane-text".*?<\/div>\s*<details/m]
+    assert_includes pane, "<mark>AI</mark>"
+    assert_includes pane, "R&amp;D"
+    assert_includes pane, "&lt;v1&gt;"
+
+    get "/documents/#{doc.id}", q: "amp"
+    assert last_response.ok?
+    pane = last_response.body[/<div id="doc-pane-text".*?<\/div>\s*<details/m]
+    assert_includes pane, "R&amp;D"
+    assert_includes pane, "（<mark>amp</mark>検証含む）"
+    refute_includes pane, "R&<mark>amp</mark>;D"
+  end
 end

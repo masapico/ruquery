@@ -73,14 +73,25 @@ class RuQueryApp < Sinatra::Base
       request.path_info.start_with?(prefix)
     end
 
-    # HTML エスケープ後に検索語を <mark> で安全にハイライトする
+    # 検索語を大文字・小文字を区別せず <mark> で安全にハイライトする
+    # （生テキスト上でマッチさせてから各断片を HTML エスケープするため、&amp; 等のエンティティを壊さない）
     def highlight_terms(text, terms)
-      escaped = h(text.to_s)
-      list = Array(terms).map(&:to_s).reject(&:empty?).sort_by { |t| -t.length }
-      return escaped if list.empty?
+      raw = text.to_s
+      list = Array(terms).map(&:to_s).reject(&:empty?).uniq.sort_by { |t| -t.length }
+      return h(raw) if list.empty?
 
-      pattern = Regexp.union(list.map { |t| h(t) })
-      escaped.gsub(pattern) { |m| "<mark>#{m}</mark>" }
+      pattern = Regexp.new(list.map { |t| Regexp.escape(t) }.join("|"), Regexp::IGNORECASE)
+      result = +""
+      last_idx = 0
+
+      raw.scan(pattern) do
+        m = Regexp.last_match
+        result << h(raw[last_idx...m.begin(0)])
+        result << "<mark>#{h(m[0])}</mark>"
+        last_idx = m.end(0)
+      end
+      result << h(raw[last_idx..])
+      result
     end
 
     # DADS セレクトボックス用の下向き矢印アイコン
