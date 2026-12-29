@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290002) do
+ActiveRecord::Schema[8.1].define(version: 202612290003) do
   create_table "import_batches", force: :cascade do |t|
     t.string "source_type", null: false
     t.string "file_name", null: false
@@ -41,6 +41,21 @@ ActiveRecord::Schema[8.1].define(version: 202612290002) do
     t.index ["dataset_name"], name: "index_metrics_on_dataset_name"
     t.index ["import_batch_id"], name: "index_metrics_on_import_batch_id"
     t.index ["recorded_on"], name: "index_metrics_on_recorded_on"
+  end
+
+  create_table "miru_snapshots", force: :cascade do |t|
+    t.string "title", null: false
+    t.text "description", default: "", null: false
+    t.text "miru_json", null: false
+    t.text "comments_text", default: "", null: false
+    t.string "source_dataset", default: "", null: false
+    t.text "source_filters"
+    t.date "snapshot_date"
+    t.string "tags", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["snapshot_date"], name: "index_miru_snapshots_on_snapshot_date"
+    t.index ["source_dataset"], name: "index_miru_snapshots_on_source_dataset"
   end
 
   add_foreign_key "metrics", "import_batches"

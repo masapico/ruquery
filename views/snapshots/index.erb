@@ -1,0 +1,162 @@
+<div class="level page-header">
+  <div class="level-left">
+    <div>
+      <h1 class="title is-4">分析スナップショット（Miru 連携）</h1>
+      <p class="subtitle is-7 has-text-grey">ある時点のグラフ・吹き出しコメントを保存し、保存時点の再現と「最新データでのその後の変化」を切り替えて確認できます。</p>
+    </div>
+  </div>
+  <div class="level-right">
+    <a class="button is-small is-primary" href="/miru/">Miru を開いて新規作成</a>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="notification is-danger is-light"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="box">
+  <form action="/snapshots" method="get">
+    <div class="columns is-multiline">
+      <div class="column is-4">
+        <label class="label is-small">キーワード（タイトル・説明・吹き出しコメント）</label>
+        <input class="input is-small" type="text" name="q" value="<%= h(@q) %>" placeholder="例: スパイク、キャンペーン、売上...">
+      </div>
+      <div class="column is-3">
+        <label class="label is-small">タグ</label>
+        <div class="select is-small is-fullwidth">
+          <select name="tag">
+            <option value="">すべて</option>
+            <% @all_tags.each do |t| %>
+              <option value="<%= h(t) %>" <%= "selected" if @tag == t %>><%= h(t) %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-3">
+        <label class="label is-small">紐づけデータセット</label>
+        <div class="select is-small is-fullwidth">
+          <select name="dataset">
+            <option value="">すべて</option>
+            <% @datasets.each do |ds| %>
+              <option value="<%= h(ds) %>" <%= "selected" if @dataset == ds %>><%= h(ds) %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-2 is-flex is-align-items-flex-end">
+        <button class="button is-small is-primary is-fullwidth" type="submit">絞り込み</button>
+      </div>
+    </div>
+    <% if @q || @tag || @dataset %>
+      <a class="is-size-7" href="/snapshots">条件をリセット</a>
+    <% end %>
+  </form>
+</div>
+
+<% if @snapshots.empty? %>
+  <div class="box has-text-grey">
+    <p>保存されたスナップショットはまだありません。</p>
+    <p class="mt-2">
+      <a href="/miru/"><strong>Miru</strong></a> でグラフや吹き出しコメントを作成して「RuQuery に保存」するか、下のフォームから <code>.miru.json</code> ファイルを登録してください。
+    </p>
+  </div>
+<% else %>
+  <div class="columns is-multiline">
+    <% @snapshots.each do |snap| %>
+      <div class="column is-6">
+        <div class="box" style="height: 100%; display: flex; flex-direction: column;">
+          <div class="level is-mobile mb-2">
+            <div class="level-left">
+              <h2 class="title is-5 mb-0"><%= h(snap.title) %></h2>
+            </div>
+            <div class="level-right">
+              <span class="tag is-light is-small"><%= h(snap.chart_type.presence || "chart") %></span>
+            </div>
+          </div>
+
+          <p class="is-size-7 has-text-grey mb-2">
+            基準日: <strong><%= snap.snapshot_date&.iso8601 || "-" %></strong>
+            <% if snap.source_dataset.present? %>
+              ／ データセット: <span class="tag is-info is-light is-small"><%= h(snap.source_dataset) %></span>
+            <% end %>
+          </p>
+
+          <% if snap.description.present? %>
+            <p class="is-size-7 mb-2"><%= h(snap.description) %></p>
+          <% end %>
+
+          <% if snap.annotations.any? %>
+            <div class="notification is-light p-2 mb-2 is-size-7">
+              <strong>吹き出しコメント (<%= snap.annotations.size %>件):</strong>
+              <ul class="mt-1 ml-4" style="list-style: disc;">
+                <% snap.annotations.first(3).each do |ann| %>
+                  <li><%= h(ann["text"].to_s.tr("\n", " ")) %></li>
+                <% end %>
+              </ul>
+            </div>
+          <% end %>
+
+          <% if snap.tag_list.any? %>
+            <div class="tags mb-3">
+              <% snap.tag_list.each do |t| %>
+                <a class="tag is-small is-light" href="/snapshots?tag=<%= URI.encode_www_form_component(t) %>">#<%= h(t) %></a>
+              <% end %>
+            </div>
+          <% end %>
+
+          <div class="buttons are-small mt-auto">
+            <a class="button is-primary" href="/miru/?snapshot_id=<%= snap.id %>">Miru で開く（保存時点）</a>
+            <% if snap.live_source? %>
+              <a class="button is-primary is-light" href="/miru/?snapshot_id=<%= snap.id %>&amp;mode=latest">最新データで開く</a>
+            <% end %>
+            <a class="button is-light" href="/snapshots/<%= snap.id %>/download">.miru.json</a>
+            <form action="/snapshots/<%= snap.id %>/delete" method="post" style="display: inline;" onsubmit="return confirm('このスナップショットを削除しますか？');">
+              <button class="button is-danger is-light" type="submit">削除</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<details class="box mt-4">
+  <summary class="has-text-weight-semibold is-clickable">ローカルの .miru.json ファイルをアップロードして登録</summary>
+  <form action="/snapshots" method="post" enctype="multipart/form-data" class="mt-3">
+    <div class="columns is-multiline">
+      <div class="column is-4">
+        <label class="label is-small">.miru.json ファイル *</label>
+        <input class="input is-small" type="file" name="file" accept=".json,.miru.json" required>
+      </div>
+      <div class="column is-4">
+        <label class="label is-small">タイトル（空欄時はグラフタイトルを使用）</label>
+        <input class="input is-small" type="text" name="title" placeholder="任意">
+      </div>
+      <div class="column is-4">
+        <label class="label is-small">最新追従データセット（任意）</label>
+        <div class="select is-small is-fullwidth">
+          <select name="source_dataset">
+            <option value="">（紐づけなし）</option>
+            <% @datasets.each do |ds| %>
+              <option value="<%= h(ds) %>"><%= h(ds) %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-6">
+        <label class="label is-small">説明</label>
+        <input class="input is-small" type="text" name="description" placeholder="任意">
+      </div>
+      <div class="column is-4">
+        <label class="label is-small">タグ（カンマ区切り）</label>
+        <input class="input is-small" type="text" name="tags" placeholder="例: 月次報告, 営業部">
+      </div>
+      <div class="column is-2 is-flex is-align-items-flex-end">
+        <button class="button is-small is-primary is-fullwidth" type="submit">登録</button>
+      </div>
+    </div>
+  </form>
+</details>

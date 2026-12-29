@@ -14,6 +14,7 @@ ActiveRecord::MigrationContext.new(migrations_path).migrate
 module RuQueryTestHelper
   def setup
     super
+    MiruSnapshot.delete_all
     Metric.delete_all
     ImportBatch.delete_all
   end

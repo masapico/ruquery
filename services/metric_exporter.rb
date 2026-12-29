@@ -55,6 +55,40 @@ module Services
       package.to_stream.read
     end
 
+    # Miru 連携用のフラットな JSON 配列を生成（metadata のキーも列として展開）
+    def to_miru_rows
+      records = @relation.to_a
+      extra_keys = []
+      records.each do |m|
+        next unless m.metadata.is_a?(Hash)
+
+        m.metadata.each_key do |k|
+          key = k.to_s
+          extra_keys << key unless extra_keys.include?(key)
+        end
+      end
+
+      records.map do |m|
+        row = {
+          "日付" => m.recorded_on&.iso8601,
+          "データ種別" => m.dataset_name,
+          "カテゴリ" => m.category,
+          "細分類" => m.sub_category,
+          "項目名" => m.title,
+          "金額・数値" => m.amount.to_f
+        }
+        extra_keys.each do |k|
+          val = m.metadata.is_a?(Hash) ? (m.metadata[k] || m.metadata[k.to_sym]) : nil
+          row[k] = val
+        end
+        row
+      end
+    end
+
+    def to_miru_json
+      JSON.generate(to_miru_rows)
+    end
+
     private
 
     def row_values(metric)

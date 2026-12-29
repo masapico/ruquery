@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/vendor/bulma.min.css">
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/chart.umd.min.js" defer></script>
+  <script src="/miru/vendor/chartjs/hammer.min.js" defer></script>
   <script src="/vendor/chartjs-plugin-zoom.min.js" defer></script>
 </head>
 <body>
@@ -19,7 +20,9 @@
         <div class="navbar-start">
           <a class="navbar-item <%= 'is-active' if nav_active?('/') %>" href="/">ダッシュボード</a>
           <a class="navbar-item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索</a>
+          <a class="navbar-item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">分析スナップショット</a>
           <a class="navbar-item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">取り込み</a>
+          <a class="navbar-item" href="/miru/">Miru で分析</a>
         </div>
       </div>
     </div>
