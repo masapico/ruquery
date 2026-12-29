@@ -4,49 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= @page_title ? "#{h(@page_title)} - RuQuery" : "RuQuery" %></title>
-  <link rel="stylesheet" href="/vendor/bulma.min.css">
+  <!-- デジタル庁デザインシステム（vendor/miru/vendor/dads をそのまま流用） -->
+  <link rel="stylesheet" href="/miru/vendor/dads/global.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/heading/heading.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/button/button.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/input-text/input-text.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/select/select.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/checkbox/checkbox.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/table/table.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/notification-banner/notification-banner.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/chip-label/chip-label.css">
+  <link rel="stylesheet" href="/miru/vendor/dads/components/accordion/accordion.css">
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/chart.umd.min.js" defer></script>
   <script src="/miru/vendor/chartjs/hammer.min.js" defer></script>
   <script src="/vendor/chartjs-plugin-zoom.min.js" defer></script>
 </head>
 <body>
-  <nav class="navbar is-primary" role="navigation" aria-label="main navigation">
-    <div class="container">
-      <div class="navbar-brand">
-        <a class="navbar-item has-text-weight-bold is-size-5" href="/">RuQuery</a>
-      </div>
-      <div class="navbar-menu is-active">
-        <div class="navbar-start">
-          <a class="navbar-item <%= 'is-active' if nav_active?('/') %>" href="/">ダッシュボード</a>
-          <a class="navbar-item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索</a>
-          <a class="navbar-item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">スナップショット</a>
-          <a class="navbar-item <%= 'is-active' if nav_active?('/documents') %>" href="/documents">資料・メモ</a>
-          <a class="navbar-item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">取り込み</a>
-          <a class="navbar-item" href="/miru/">Miru で分析</a>
-        </div>
-        <div class="navbar-end">
-          <div class="navbar-item">
-            <form action="/search" method="get">
-              <div class="field has-addons">
-                <div class="control">
-                  <input class="input is-small" type="search" name="q" value="<%= h(params[:q]) if request.path_info == '/search' %>" placeholder="横断検索 (資料・グラフ・データ)..." style="width: 210px;">
-                </div>
-                <div class="control">
-                  <button class="button is-small is-light" type="submit">検索</button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-  </nav>
+  <header class="rq-header">
+    <div class="rq-container rq-header__inner">
+      <a class="rq-brand" href="/">
+        <svg class="rq-brand__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 3h12l4 6-10 12L2 9l4-6Zm1.2 2L4.8 8.6 12 17.5l7.2-8.9L16.8 5H7.2Z" fill="currentcolor"/>
+        </svg>
+        <span class="rq-brand__name">RuQuery</span>
+      </a>
 
-  <section class="section">
-    <div class="container">
-      <%= yield %>
+      <nav class="rq-nav" aria-label="メインナビゲーション">
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/') %>" <%= 'aria-current="page"' if nav_active?('/') %> href="/">ダッシュボード</a>
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/records') %>" <%= 'aria-current="page"' if nav_active?('/records') %> href="/records">データ検索</a>
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/snapshots') %>" <%= 'aria-current="page"' if nav_active?('/snapshots') %> href="/snapshots">スナップショット</a>
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/documents') %>" <%= 'aria-current="page"' if nav_active?('/documents') %> href="/documents">資料・メモ</a>
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/imports') %>" <%= 'aria-current="page"' if nav_active?('/imports') %> href="/imports">取り込み</a>
+        <a class="rq-nav__link rq-nav__link--miru" href="/miru/">Miru で分析</a>
+      </nav>
+
+      <form class="rq-header-search" action="/search" method="get" role="search">
+        <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q"
+               value="<%= h(params[:q]) if request.path_info == '/search' %>"
+               placeholder="横断検索（資料・グラフ・データ）" aria-label="横断検索">
+        <button class="dads-button" data-type="outline" data-size="sm" type="submit">検索</button>
+      </form>
     </div>
-  </section>
+  </header>
+
+  <main class="rq-container rq-main">
+    <%= yield %>
+  </main>
 </body>
 </html>

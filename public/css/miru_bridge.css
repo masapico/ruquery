@@ -1,18 +1,19 @@
-/* RuQuery <-> Miru 連携バー専用スタイル（Miru 本体のスタイルには干渉しない） */
+/* RuQuery <-> Miru 連携バー専用スタイル（DADS トークン準拠・Miru 本体と一体感のある配色） */
 .rq-bridge-bar {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: #9e1b24;
-  color: #fff;
+  background: var(--color-neutral-solid-gray-50, #f2f2f2);
+  color: var(--color-neutral-solid-gray-800, #333);
+  border-top: 3px solid #9e1b24;
+  border-bottom: 1px solid var(--color-neutral-solid-gray-420, #949494);
   padding: 8px 16px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
   font-size: 13px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
 }
 
 .rq-bridge-bar__inner {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
@@ -22,7 +23,7 @@
 
 .rq-bridge-brand {
   font-weight: 700;
-  color: #fff;
+  color: #9e1b24;
   text-decoration: none;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -33,7 +34,7 @@
 }
 
 .rq-bridge-sep {
-  opacity: 0.4;
+  color: var(--color-neutral-solid-gray-420, #949494);
 }
 
 .rq-bridge-group {
@@ -48,78 +49,84 @@
 }
 
 .rq-bridge-select {
-  background: #fff;
-  color: #222;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 4px;
+  background: var(--color-neutral-white, #fff);
+  color: var(--color-neutral-solid-gray-900, #1a1a1a);
+  border: 1px solid var(--color-neutral-solid-gray-600, #666);
+  border-radius: 6px;
   padding: 4px 8px;
   font-size: 13px;
   max-width: 220px;
 }
 
 .rq-bridge-btn {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 4px;
+  background: var(--color-neutral-white, #fff);
+  color: var(--color-key-900, #0017c1);
+  border: 1px solid var(--color-key-900, #0017c1);
+  border-radius: 6px;
   padding: 4px 10px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .rq-bridge-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--color-key-200, #c5d7fb);
 }
 
 .rq-bridge-btn--primary {
-  background: #fff;
-  color: #9e1b24;
-  border-color: #fff;
+  background: var(--color-key-900, #0017c1);
+  color: var(--color-neutral-white, #fff);
+  border-color: var(--color-key-900, #0017c1);
 }
 
 .rq-bridge-btn--primary:hover {
-  background: #fdecef;
+  background: var(--color-key-1000, #00118f);
 }
 
 .rq-bridge-btn--active {
-  background: #ffdd57;
-  color: #222;
-  border-color: #ffdd57;
+  background: var(--color-primitive-yellow-300, #ffd43d);
+  color: var(--color-neutral-black, #000);
+  border-color: var(--color-primitive-yellow-700, #b78f00);
 }
 
 .rq-bridge-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(0, 0, 0, 0.22);
-  padding: 3px 8px;
+  background: var(--color-primitive-blue-50, #e8f1fe);
+  color: var(--color-primitive-blue-900, #0017c1);
+  border: 1px solid var(--color-primitive-blue-300, #9db7f9);
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .rq-bridge-status {
   font-size: 12px;
-  color: #ffeb99;
-}
-
-.rq-bridge-status--error {
-  color: #ffd0d5;
+  color: var(--color-semantic-success-2, #197a4b);
   font-weight: 600;
 }
 
-/* RuQuery 保存ダイアログ */
+.rq-bridge-status--error {
+  color: var(--color-semantic-error-1, #ec0000);
+  font-weight: 700;
+}
+
+/* RuQuery 保存ダイアログ（DADS トークン準拠） */
 .rq-dialog {
-  border: none;
-  border-radius: 8px;
-  padding: 20px 24px;
-  max-width: 500px;
+  border: 1px solid var(--color-neutral-solid-gray-420, #949494);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 520px;
   width: calc(100% - 32px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  background: var(--color-neutral-white, #fff);
+  color: var(--color-neutral-solid-gray-800, #333);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
 }
 
 .rq-dialog::backdrop {
@@ -127,9 +134,9 @@
 }
 
 .rq-dialog h2 {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 18px;
-  color: #9e1b24;
+  color: var(--color-neutral-solid-gray-900, #1a1a1a);
 }
 
 .rq-field {
@@ -141,7 +148,7 @@
   font-size: 12px;
   font-weight: 700;
   margin-bottom: 4px;
-  color: #333;
+  color: var(--color-neutral-solid-gray-800, #333);
 }
 
 .rq-field input[type="text"],
@@ -149,14 +156,15 @@
 .rq-field select {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  padding: 7px 9px;
+  border: 1px solid var(--color-neutral-solid-gray-600, #666);
+  border-radius: 8px;
+  padding: 8px 10px;
   font-size: 13px;
+  font-family: inherit;
 }
 
 .rq-field textarea {
-  min-height: 64px;
+  min-height: 68px;
   resize: vertical;
 }
 
@@ -164,7 +172,7 @@
   display: block;
   margin-top: 3px;
   font-size: 11px;
-  color: #666;
+  color: var(--color-neutral-solid-gray-600, #666);
 }
 
 .rq-dialog__actions {
@@ -175,24 +183,24 @@
 }
 
 .rq-dialog__btn {
-  padding: 7px 14px;
-  border-radius: 4px;
+  padding: 8px 14px;
+  border-radius: 6px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  border: 1px solid #ccc;
-  background: #f5f5f5;
-  color: #333;
+  border: 1px solid var(--color-neutral-solid-gray-600, #666);
+  background: var(--color-neutral-white, #fff);
+  color: var(--color-neutral-solid-gray-800, #333);
 }
 
 .rq-dialog__btn--primary {
-  background: #9e1b24;
-  border-color: #9e1b24;
-  color: #fff;
+  background: var(--color-key-900, #0017c1);
+  border-color: var(--color-key-900, #0017c1);
+  color: var(--color-neutral-white, #fff);
 }
 
 .rq-dialog__btn--secondary {
-  background: #fff;
-  border-color: #9e1b24;
-  color: #9e1b24;
+  background: var(--color-neutral-white, #fff);
+  border-color: var(--color-key-900, #0017c1);
+  color: var(--color-key-900, #0017c1);
 }

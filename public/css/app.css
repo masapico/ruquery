@@ -1,110 +1,599 @@
-/* RuQuery Ruby Red Theme & Compact Data-Hub Layout (Bulma 1.0 overrides) */
+/*
+ * public/css/app.css
+ * -----------------------------------------------------------------------------
+ * DADS（デジタル庁デザインシステム: /miru/vendor/dads/global.css）のトークンを基盤とし、
+ * Miru と統一感のあるライトテーマ・書体・余白で RuQuery の各画面を構成します。
+ * ルビーレッド（--rq-ruby）はブランドアクセントとして控えめに使用します。
+ */
 
 :root {
-  /* Ruby Red primary & link palette */
-  --bulma-primary-h: 356deg;
-  --bulma-primary-s: 66%;
-  --bulma-primary-l: 43%;
-  --bulma-primary-invert-l: 100%;
+  color-scheme: light;
+  --rq-font: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  --rq-text: var(--color-neutral-solid-gray-800);
+  --rq-text-muted: var(--color-neutral-solid-gray-600);
+  --rq-border: var(--color-neutral-solid-gray-420);
+  --rq-border-subtle: var(--color-neutral-solid-gray-200);
+  --rq-surface: var(--color-neutral-white);
+  --rq-surface-sub: var(--color-neutral-solid-gray-50);
+  --rq-key: var(--color-key-900);
+  --rq-ruby: #9e1b24;
+  --rq-ruby-soft: #fdf2f3;
+  --rq-gutter: 16px;
+}
 
-  --bulma-link-h: 356deg;
-  --bulma-link-s: 62%;
-  --bulma-link-l: 42%;
+@media (min-width: 48rem) {
+  :root {
+    --rq-gutter: 32px;
+  }
+}
 
-  --bulma-body-size: 14px;
-  --bulma-size-normal: 0.92rem;
-  --bulma-body-background-color: #faf9f9;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html {
-  font-size: 14px;
+  font-family: var(--rq-font);
+  font-size: 15px;
 }
 
 body {
-  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
-  line-height: 1.5;
+  margin: 0;
+  background: var(--rq-surface-sub);
+  color: var(--rq-text);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
 }
 
-/* Compact, crisp Ruby navbar */
-.navbar.is-primary {
-  min-height: 2.9rem;
-  background: linear-gradient(90deg, #9e1b24 0%, #c02832 100%);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+a {
+  color: var(--rq-key);
+  text-underline-offset: 0.2em;
 }
 
-.navbar.is-primary .navbar-brand > .navbar-item,
-.navbar.is-primary .navbar-start > .navbar-item {
-  color: #ffffff;
-  font-size: 0.92rem;
-  padding-top: 0.45rem;
-  padding-bottom: 0.45rem;
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
-.navbar.is-primary .navbar-start > .navbar-item:hover,
-.navbar.is-primary .navbar-start > .navbar-item.is-active {
-  background-color: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+button:not(:disabled):not([aria-disabled="true"]),
+summary,
+select:not(:disabled),
+label.dads-checkbox,
+input[type="checkbox"]:not(:disabled),
+input[type="file"]:not(:disabled),
+a[href] {
+  cursor: pointer;
+}
+
+code {
+  font-family: var(--font-family-mono);
+  font-size: 0.85em;
+  color: var(--rq-ruby);
+  background: var(--rq-ruby-soft);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+mark {
+  background: var(--color-primitive-yellow-200);
+  color: var(--color-neutral-black);
+  padding: 0 0.15em;
+  border-radius: 2px;
+}
+
+/* ---------- コンテナ ＆ ヘッダー ---------- */
+
+.rq-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 var(--rq-gutter);
+}
+
+.rq-header {
+  background: var(--rq-surface);
+  border-top: 3px solid var(--rq-ruby);
+  border-bottom: 1px solid var(--rq-border);
+}
+
+.rq-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.rq-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--color-neutral-solid-gray-900);
+  font-weight: 700;
+  font-size: 1.15rem;
+  flex: none;
+}
+
+.rq-brand__icon {
+  color: var(--rq-ruby);
+  flex: none;
+}
+
+.rq-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+}
+
+.rq-nav__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--rq-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+}
+
+.rq-nav__link:hover {
+  background: var(--rq-surface-sub);
+  color: var(--rq-key);
+  text-decoration: none;
+}
+
+.rq-nav__link.is-active {
+  color: var(--rq-key);
+  font-weight: 700;
+  background: var(--color-primitive-blue-50);
+  border-bottom-color: var(--rq-key);
+}
+
+.rq-nav__link--miru {
+  color: var(--rq-key);
   font-weight: 600;
 }
 
-/* Tighter page & card spacing */
-.section {
-  padding: 1.25rem 1.25rem 2rem;
+.rq-header-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
 }
 
-.page-header {
-  margin-bottom: 1rem;
+.rq-header-search__input {
+  width: 220px;
+  height: 2.25rem !important;
+  font-size: 0.85rem !important;
+  padding: 4px 10px !important;
 }
 
-.page-header .title {
-  margin-bottom: 0.25rem;
+.rq-main {
+  padding-top: 24px;
+  padding-bottom: 48px;
 }
 
-.box {
-  padding: 1.1rem 1.25rem;
-  margin-bottom: 1rem;
-  border: 1px solid #ece7e7;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+/* ---------- ページヘッダー ＆ カード ---------- */
+
+.rq-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 20px;
 }
 
-.summary-card .box {
-  padding: 0.85rem 1rem;
+.rq-page-header__title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-neutral-solid-gray-900);
 }
 
-.summary-card .heading {
-  font-size: 0.72rem;
-  margin-bottom: 0.2rem;
-  color: #6b6364;
+.rq-page-header__sub {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--rq-text-muted);
 }
 
-/* Compact tables & prevent awkward header/cell wrapping */
-.table {
+.rq-card {
+  background: var(--rq-surface);
+  border: 1px solid var(--rq-border-subtle);
+  border-radius: 8px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.rq-card--tight {
+  padding: 14px 16px;
+}
+
+.rq-card__title {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-neutral-solid-gray-900);
+}
+
+/* ---------- サマリーカード ---------- */
+
+.rq-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rq-summary-card {
+  background: var(--rq-surface);
+  border: 1px solid var(--rq-border-subtle);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.rq-summary-label {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  color: var(--rq-text-muted);
+  font-weight: 600;
+}
+
+.rq-summary-value {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-neutral-solid-gray-900);
+}
+
+.rq-text-positive {
+  color: var(--color-semantic-success-2);
+}
+
+.rq-text-negative {
+  color: var(--color-semantic-error-1);
+}
+
+.rq-text-muted {
+  color: var(--rq-text-muted);
+}
+
+.rq-text-sm {
+  font-size: 0.85rem;
+}
+
+.rq-text-xs {
+  font-size: 0.78rem;
+}
+
+.rq-mono {
+  font-family: var(--font-family-mono);
+}
+
+.rq-nowrap {
+  white-space: nowrap;
+}
+
+.rq-text-right {
+  text-align: right !important;
+}
+
+/* ---------- グリッド ＆ フォーム ---------- */
+
+.rq-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.rq-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 14px;
+}
+
+.rq-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rq-field--grow {
+  flex: 1 1 200px;
+}
+
+.rq-field--md {
+  flex: 0 1 180px;
+}
+
+.rq-field--sm {
+  flex: 0 1 140px;
+}
+
+.rq-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-neutral-solid-gray-800);
+}
+
+.rq-input-full {
+  width: 100%;
+  font-size: 0.9rem !important;
+  padding: 6px 10px !important;
+}
+
+.rq-input-full[data-size="sm"] {
+  height: 2.25rem !important;
+}
+
+.rq-textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 8px 10px !important;
+  line-height: 1.6 !important;
+  font-size: 0.9rem !important;
+  resize: vertical;
+}
+
+.rq-select-full,
+.rq-select-full .dads-select__control,
+.rq-select-full .dads-select__select {
+  width: 100%;
+}
+
+.rq-select-full .dads-select__select[data-size="sm"] {
+  height: 2.25rem;
+  font-size: 0.9rem;
+  padding-left: 10px;
+}
+
+.rq-file-input {
+  width: 100%;
+  border: 1px solid var(--color-neutral-solid-gray-600);
+  border-radius: 8px;
+  background: var(--rq-surface);
+  padding: 5px 8px;
+  font-size: 0.85rem;
+}
+
+.rq-date-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rq-date-range input {
+  width: 145px;
+}
+
+/* ---------- ボタン・ボタングループ ---------- */
+
+.rq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rq-between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.rq-btn-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dads-button[data-size="sm"] {
+  min-height: 2.25rem;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  border-radius: 6px;
+}
+
+.rq-button--danger {
+  --button-color: var(--color-semantic-error-1);
+  --button-hover-color: var(--color-primitive-red-1000);
+  --button-active-color: var(--color-primitive-red-1200);
+  --button-outline-hover-bg-color: var(--color-primitive-red-50);
+  --button-outline-active-bg-color: var(--color-primitive-red-100);
+}
+
+/* ---------- 通知バナー（コンパクト調整） ---------- */
+
+.rq-banner {
+  padding: 12px 16px 12px 24px !important;
+  margin-bottom: 16px;
+  display: block !important;
+  font-size: 0.9rem !important;
+}
+
+/* ---------- チップ・タグ ---------- */
+
+.rq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.rq-chip-sm {
+  min-height: 1.6rem !important;
+  padding: 2px 8px !important;
+  font-size: 0.78rem !important;
+  border-radius: 6px !important;
+  text-decoration: none;
+}
+
+/* ---------- テーブル ---------- */
+
+.rq-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rq-table-scroll .dads-table__table {
+  width: 100%;
   font-size: 0.88rem;
 }
 
-.table th {
+.rq-table-scroll .dads-table__table th {
+  white-space: nowrap;
   font-size: 0.82rem;
-  color: #554c4d;
-  white-space: nowrap;
 }
 
-.is-nowrap {
-  white-space: nowrap;
+/* ---------- タブ ---------- */
+
+.rq-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--rq-border);
+  margin-bottom: 16px;
 }
 
-/* Subtle ruby-tinted inline code */
-code {
-  font-size: 0.82em;
-  color: #9e1b24;
-  background-color: #fdf2f3;
-  padding: 0.12em 0.35em;
-  border-radius: 3px;
+.rq-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--rq-text-muted);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;
 }
 
-/* Better alignment for native file input inside Bulma */
-input[type="file"].input {
-  padding-top: 0.3rem;
-  padding-bottom: 0.3rem;
-  height: auto;
-  font-size: 0.85rem;
+.rq-tabs__tab:hover {
+  color: var(--rq-key);
+  background: var(--rq-surface);
+  text-decoration: none;
 }
+
+.rq-tabs__tab.is-active {
+  color: var(--rq-key);
+  background: var(--rq-surface);
+  border-color: var(--rq-border);
+  border-bottom-color: var(--rq-surface);
+}
+
+/* ---------- ページネーション ---------- */
+
+.rq-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.rq-pagination__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 10px;
+  border: 1px solid var(--rq-border);
+  border-radius: 6px;
+  background: var(--rq-surface);
+  color: var(--rq-text);
+  font-size: 0.84rem;
+  text-decoration: none;
+}
+
+.rq-pagination__link:hover {
+  background: var(--color-primitive-blue-50);
+  color: var(--rq-key);
+  text-decoration: none;
+}
+
+.rq-pagination__link.is-current {
+  background: var(--rq-key);
+  border-color: var(--rq-key);
+  color: var(--color-neutral-white);
+  font-weight: 700;
+}
+
+.rq-pagination__link.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ---------- 折りたたみ（details） ---------- */
+
+.rq-details summary {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--color-neutral-solid-gray-900);
+}
+
+/* ---------- 資料本文・コメント枠 ---------- */
+
+.rq-note-box {
+  background: var(--rq-surface-sub);
+  border: 1px solid var(--rq-border-subtle);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+
+.rq-doc-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.75;
+  font-size: 0.9rem;
+  color: var(--rq-text);
+}
+
+.rq-pdf-frame {
+  width: 100%;
+  height: 760px;
+  border: 1px solid var(--rq-border);
+  border-radius: 6px;
+  background: #525659;
+}
+
+/* ---------- チェックボックス行 ---------- */
+
+.rq-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.rq-checks .dads-checkbox {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.rq-checks .dads-checkbox__label {
+  font-size: 0.86rem;
+}
+
+.rq-mt-2 { margin-top: 8px; }
+.rq-mt-3 { margin-top: 12px; }
+.rq-mt-4 { margin-top: 16px; }
+.rq-mb-2 { margin-bottom: 8px; }
+.rq-mb-3 { margin-bottom: 12px; }

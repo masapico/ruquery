@@ -27,7 +27,14 @@ class SmokeTest < Minitest::Test
     assert last_response.ok?
     assert_includes last_response.body, "RuQuery"
 
-    %w[/vendor/bulma.min.css /vendor/chart.umd.min.js /vendor/chartjs-plugin-zoom.min.js /js/timeseries.js].each do |asset|
+    %w[
+      /miru/vendor/dads/global.css
+      /miru/vendor/dads/components/button/button.css
+      /miru/vendor/chartjs/hammer.min.js
+      /vendor/chart.umd.min.js
+      /vendor/chartjs-plugin-zoom.min.js
+      /js/timeseries.js
+    ].each do |asset|
       get asset
       assert last_response.ok?, "Expected 200 for #{asset}, got #{last_response.status}"
       assert_operator last_response.body.bytesize, :>, 1000

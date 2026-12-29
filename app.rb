@@ -68,6 +68,12 @@ class RuQueryApp < Sinatra::Base
       pattern = Regexp.union(list.map { |t| h(t) })
       escaped.gsub(pattern) { |m| "<mark>#{m}</mark>" }
     end
+
+    # DADS セレクトボックス用の下向き矢印アイコン
+    def dads_select_chevron
+      '<svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">' \
+      '<path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg>'
+    end
   end
 
   # 疎通・バージョン確認用の軽量ヘルスチェック API

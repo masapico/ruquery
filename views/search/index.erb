@@ -1,82 +1,63 @@
-<div class="level page-header">
-  <div class="level-left">
-    <div>
-      <h1 class="title is-4">横断検索（SQLite FTS5）</h1>
-      <p class="subtitle is-7 has-text-grey">資料・メモ、Miru スナップショット（吹き出しコメント含む）、定期データをまとめて検索します。</p>
-    </div>
+<div class="rq-page-header">
+  <div>
+    <h1 class="rq-page-header__title">横断検索（SQLite FTS5）</h1>
+    <p class="rq-page-header__sub">資料・メモ、Miru スナップショット（吹き出しコメント含む）、定期データをまとめて検索します。</p>
   </div>
-  <div class="level-right">
-    <form action="/search/rebuild" method="post">
-      <input type="hidden" name="q" value="<%= h(@q) %>">
-      <button class="button is-small is-light" type="submit">検索インデックスを再構築</button>
-    </form>
-  </div>
+  <form action="/search/rebuild" method="post">
+    <input type="hidden" name="q" value="<%= h(@q) %>">
+    <button class="dads-button" data-type="outline" data-size="sm" type="submit">検索インデックスを再構築</button>
+  </form>
 </div>
 
 <% if @flash_notice %>
-  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
 <% end %>
 
-<div class="box">
+<div class="rq-card">
   <form action="/search" method="get">
-    <div class="field has-addons">
-      <div class="control is-expanded">
-        <input class="input" type="search" name="q" value="<%= h(@q) %>" placeholder="例: キャンペーン、売上、障害、クラウド契約..." autofocus>
-      </div>
+    <div class="rq-actions">
+      <input class="dads-input-text__input rq-input-full" data-size="sm" type="search" name="q" value="<%= h(@q) %>"
+             placeholder="例: キャンペーン、売上、障害、クラウド契約..." style="flex: 1 1 280px;" autofocus>
       <% if @selected_type %>
         <input type="hidden" name="type" value="<%= h(@selected_type) %>">
       <% end %>
-      <div class="control">
-        <button class="button is-primary" type="submit">横断検索</button>
-      </div>
+      <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">横断検索</button>
     </div>
   </form>
 </div>
 
 <% if @q.present? %>
-  <div class="tabs is-boxed is-small mb-4">
-    <ul>
-      <li class="<%= 'is-active' unless @selected_type %>">
-        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>">すべて (<%= @total_all %>)</a>
-      </li>
-      <li class="<%= 'is-active' if @selected_type == 'Document' %>">
-        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Document">資料・メモ (<%= @counts['Document'].to_i %>)</a>
-      </li>
-      <li class="<%= 'is-active' if @selected_type == 'MiruSnapshot' %>">
-        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=MiruSnapshot">スナップショット (<%= @counts['MiruSnapshot'].to_i %>)</a>
-      </li>
-      <li class="<%= 'is-active' if @selected_type == 'Metric' %>">
-        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Metric">定期データ (<%= @counts['Metric'].to_i %>)</a>
-      </li>
-    </ul>
+  <div class="rq-tabs" role="tablist">
+    <a class="rq-tabs__tab <%= 'is-active' unless @selected_type %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>">すべて (<%= @total_all %>)</a>
+    <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Document' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Document">資料・メモ (<%= @counts['Document'].to_i %>)</a>
+    <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'MiruSnapshot' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=MiruSnapshot">スナップショット (<%= @counts['MiruSnapshot'].to_i %>)</a>
+    <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Metric' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Metric">定期データ (<%= @counts['Metric'].to_i %>)</a>
   </div>
 
   <% if @results.empty? %>
-    <div class="box has-text-grey">
+    <div class="rq-card rq-text-muted">
       「<strong><%= h(@q) %></strong>」に一致するデータが見つかりませんでした。
     </div>
   <% else %>
     <% @results.each do |item| %>
-      <% badge_label, badge_class = case item[:item_type]
-         when "Document" then ["資料・メモ", "is-info is-light"]
-         when "MiruSnapshot" then ["スナップショット", "is-primary is-light"]
-         else ["定期データ", "is-light"]
+      <% badge_label, badge_color = case item[:item_type]
+         when "Document" then ["資料・メモ", "blue"]
+         when "MiruSnapshot" then ["スナップショット", "green"]
+         else ["定期データ", "gray"]
          end %>
-      <div class="box mb-3 p-4">
-        <div class="level is-mobile mb-1">
-          <div class="level-left">
-            <span class="tag is-small mr-2 <%= badge_class %>"><%= badge_label %></span>
-            <a class="has-text-weight-bold" href="<%= item[:url] %>"><%= highlight_terms(item[:title], @terms) %></a>
+      <div class="rq-card rq-card--tight">
+        <div class="rq-between rq-mb-2">
+          <div class="rq-actions">
+            <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= badge_color %>"><%= badge_label %></span>
+            <a href="<%= item[:url] %>"><strong><%= highlight_terms(item[:title], @terms) %></strong></a>
           </div>
-          <div class="level-right is-size-7 has-text-grey is-family-monospace">
-            <%= h(item[:reference_date].presence || "-") %>
-          </div>
+          <span class="rq-text-xs rq-text-muted rq-mono"><%= h(item[:reference_date].presence || "-") %></span>
         </div>
         <% if item[:subtitle].present? %>
-          <p class="is-size-7 has-text-grey mb-1"><%= highlight_terms(item[:subtitle], @terms) %></p>
+          <p class="rq-text-xs rq-text-muted" style="margin: 0 0 4px;"><%= highlight_terms(item[:subtitle], @terms) %></p>
         <% end %>
         <% if item[:excerpt].present? %>
-          <p class="is-size-7"><%= highlight_terms(item[:excerpt], @terms) %></p>
+          <p class="rq-text-sm" style="margin: 0;"><%= highlight_terms(item[:excerpt], @terms) %></p>
         <% end %>
       </div>
     <% end %>

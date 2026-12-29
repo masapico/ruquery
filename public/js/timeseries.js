@@ -28,12 +28,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const diffEl = document.getElementById("summary-diff");
     if (summary.diff_rate === null || summary.diff_rate === undefined) {
       diffEl.textContent = "-";
-      diffEl.className = "title is-5";
+      diffEl.className = "rq-summary-value";
     } else {
       const sign = summary.diff_rate > 0 ? "+" : "";
       diffEl.textContent = `${sign}${summary.diff_rate}%`;
       diffEl.className =
-        summary.diff_rate >= 0 ? "title is-5 has-text-success" : "title is-5 has-text-danger";
+        summary.diff_rate >= 0 ? "rq-summary-value rq-text-positive" : "rq-summary-value rq-text-negative";
     }
   };
 
@@ -130,25 +130,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Granularity buttons
+  // Granularity buttons (DADS solid-fill / outline)
   document.querySelectorAll("#granularity-buttons button").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#granularity-buttons button").forEach((b) => {
-        b.classList.remove("is-primary", "is-selected");
+        b.dataset.type = "outline";
+        b.setAttribute("aria-pressed", "false");
       });
-      btn.classList.add("is-primary", "is-selected");
+      btn.dataset.type = "solid-fill";
+      btn.setAttribute("aria-pressed", "true");
       state.granularity = btn.dataset.granularity;
       fetchAndRender();
     });
   });
 
-  // Preset buttons
+  // Preset buttons (DADS solid-fill / outline)
   document.querySelectorAll("#preset-buttons button").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#preset-buttons button").forEach((b) => {
-        b.classList.remove("is-primary", "is-selected");
+        b.dataset.type = "outline";
+        b.setAttribute("aria-pressed", "false");
       });
-      btn.classList.add("is-primary", "is-selected");
+      btn.dataset.type = "solid-fill";
+      btn.setAttribute("aria-pressed", "true");
       state.preset = btn.dataset.preset;
       fetchAndRender();
     });
@@ -157,7 +161,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // Custom date inputs
   const onDateChange = () => {
     document.querySelectorAll("#preset-buttons button").forEach((b) => {
-      b.classList.remove("is-primary", "is-selected");
+      b.dataset.type = "outline";
+      b.setAttribute("aria-pressed", "false");
     });
     state.preset = "custom";
     state.from = document.getElementById("filter-from").value;
