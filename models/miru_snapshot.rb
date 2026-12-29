@@ -23,6 +23,9 @@ class MiruSnapshot < ActiveRecord::Base
   validates :title, :miru_json, presence: true
   validate :miru_json_must_be_valid_project
 
+  after_commit :sync_search_index, on: %i[create update]
+  after_commit :remove_from_search_index, on: :destroy
+
   scope :recent, -> { order(updated_at: :desc, id: :desc) }
   scope :by_dataset, ->(name) { name.present? ? where(source_dataset: name) : all }
   scope :by_tag, ->(tag) {
@@ -144,5 +147,13 @@ class MiruSnapshot < ActiveRecord::Base
     unless proj.is_a?(Hash) && proj["format"] == "miru-project"
       errors.add(:miru_json, "は有効な Miru スナップショット（.miru.json）ではありません")
     end
+  end
+
+  def sync_search_index
+    Services::SearchIndex.upsert!(self)
+  end
+
+  def remove_from_search_index
+    Services::SearchIndex.remove!("MiruSnapshot", id)
   end
 end

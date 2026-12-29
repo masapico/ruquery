@@ -60,6 +60,9 @@ module Importers
         Metric.insert_all!(chunk)
       end
 
+      # insert_all! はコールバックをスキップするため、FTS5 検索インデックスへまとめて同期
+      Services::SearchIndex.index_metrics_for_batch!(batch)
+
       records.size
     end
 

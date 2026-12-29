@@ -20,9 +20,24 @@
         <div class="navbar-start">
           <a class="navbar-item <%= 'is-active' if nav_active?('/') %>" href="/">ダッシュボード</a>
           <a class="navbar-item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索</a>
-          <a class="navbar-item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">分析スナップショット</a>
+          <a class="navbar-item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">スナップショット</a>
+          <a class="navbar-item <%= 'is-active' if nav_active?('/documents') %>" href="/documents">資料・メモ</a>
           <a class="navbar-item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">取り込み</a>
           <a class="navbar-item" href="/miru/">Miru で分析</a>
+        </div>
+        <div class="navbar-end">
+          <div class="navbar-item">
+            <form action="/search" method="get">
+              <div class="field has-addons">
+                <div class="control">
+                  <input class="input is-small" type="search" name="q" value="<%= h(params[:q]) if request.path_info == '/search' %>" placeholder="横断検索 (資料・グラフ・データ)..." style="width: 210px;">
+                </div>
+                <div class="control">
+                  <button class="button is-small is-light" type="submit">検索</button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </div>

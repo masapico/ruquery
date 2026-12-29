@@ -1,0 +1,78 @@
+<div class="level page-header">
+  <div class="level-left">
+    <div>
+      <p class="is-size-7 mb-1"><a href="/documents">← 資料・メモ一覧へ戻る</a></p>
+      <h1 class="title is-4">
+        <span class="tag is-light mr-2"><%= h(@document.doc_type.upcase) %></span>
+        <%= h(@document.title) %>
+      </h1>
+      <p class="subtitle is-7 has-text-grey">
+        対象日: <strong><%= @document.reference_date&.iso8601 || "-" %></strong>
+        ／ 文字数: <%= format_number(@document.body_text.to_s.length) %>
+        <% if @document.file_path.present? %>
+          ／ パス: <code><%= h(@document.file_path) %></code>
+        <% end %>
+      </p>
+    </div>
+  </div>
+  <div class="level-right">
+    <form action="/documents/<%= @document.id %>/delete" method="post" onsubmit="return confirm('この資料を削除しますか？');">
+      <button class="button is-small is-danger is-light" type="submit">削除</button>
+    </form>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="notification is-danger is-light"><%= h(@flash_alert) %></div>
+<% end %>
+
+<% if @document.tag_list.any? %>
+  <div class="tags mb-4">
+    <% @document.tag_list.each do |t| %>
+      <a class="tag is-light" href="/documents?tag=<%= URI.encode_www_form_component(t) %>">#<%= h(t) %></a>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="box">
+  <h2 class="title is-6">抽出テキスト・本文</h2>
+  <% if @document.body_text.to_s.strip.empty? %>
+    <p class="has-text-grey">本文は空です。</p>
+  <% else %>
+    <pre style="white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow-y: auto; background: #fafafa; padding: 1rem; border-radius: 6px; font-size: 0.875rem;"><%= h(@document.body_text) %></pre>
+  <% end %>
+</div>
+
+<details class="box">
+  <summary class="has-text-weight-semibold is-clickable">タイトル・対象日・タグ・本文を編集</summary>
+  <form action="/documents/<%= @document.id %>/update" method="post" class="mt-3">
+    <div class="columns is-multiline">
+      <div class="column is-6">
+        <label class="label is-small">タイトル *</label>
+        <input class="input is-small" type="text" name="title" value="<%= h(@document.title) %>" required>
+      </div>
+      <div class="column is-3">
+        <label class="label is-small">対象日</label>
+        <input class="input is-small" type="date" name="reference_date" value="<%= @document.reference_date&.iso8601 %>">
+      </div>
+      <div class="column is-3">
+        <label class="label is-small">タグ（カンマ区切り）</label>
+        <input class="input is-small" type="text" name="tags" value="<%= h(@document.tags) %>">
+      </div>
+      <div class="column is-12">
+        <label class="label is-small">元ファイルパス・URL</label>
+        <input class="input is-small" type="text" name="file_path" value="<%= h(@document.file_path) %>">
+      </div>
+      <div class="column is-12">
+        <label class="label is-small">本文</label>
+        <textarea class="textarea is-small" name="body_text" rows="10"><%= h(@document.body_text) %></textarea>
+      </div>
+    </div>
+    <div class="has-text-right">
+      <button class="button is-small is-primary" type="submit">変更を保存</button>
+    </div>
+  </form>
+</details>

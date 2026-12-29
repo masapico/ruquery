@@ -77,6 +77,14 @@ namespace :db do
   end
 end
 
+namespace :search do
+  desc "SQLite FTS5 横断検索インデックスを全データから再構築"
+  task :rebuild do
+    count = Services::SearchIndex.rebuild!
+    puts "Rebuilt FTS5 search index (#{count} entries)"
+  end
+end
+
 # `bundle exec rake test`（または `bundle exec rake`）で test/**/*_test.rb を一括実行
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"

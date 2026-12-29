@@ -54,9 +54,9 @@ module Importers
     attr_reader :file_path, :file_name, :dataset_name, :allow_duplicate
 
     def initialize(file_path, file_name: nil, dataset_name: nil, allow_duplicate: false)
-      @file_path = file_path.to_s
-      @file_name = (file_name.presence || File.basename(@file_path)).to_s
-      @dataset_name = dataset_name.to_s.strip.presence
+      @file_path = ensure_utf8(file_path)
+      @file_name = ensure_utf8(file_name.presence || File.basename(@file_path))
+      @dataset_name = ensure_utf8(dataset_name).strip.presence
       @allow_duplicate = allow_duplicate
     end
 
@@ -116,11 +116,24 @@ module Importers
       # Ruby 2.6+ の「終端なし範囲 (3..)」で先頭 3 バイトの UTF-8 BOM を除去
       raw = raw.byteslice(3..) if raw.start_with?("\xEF\xBB\xBF".b)
 
-      utf8 = raw.dup.force_encoding(Encoding::UTF_8)
-      return utf8 if utf8.valid_encoding?
+      ensure_utf8(raw)
+    end
 
-      # UTF-8 として不正なバイト列なら Windows の Shift_JIS (CP932) とみなして変換
-      raw.encode(Encoding::UTF_8, Encoding::Windows_31J, invalid: :replace, undef: :replace)
+    # ASCII-8BIT（BINARY）タグ付き文字列や不正バイト列を安全に UTF-8 へ正規化する
+    # （Rack の multipart ファイル名や PDF 抽出テキストの Encoding::UndefinedConversionError 対策）
+    def ensure_utf8(value)
+      s = value.to_s
+      return s if s.encoding == Encoding::UTF_8 && s.valid_encoding?
+      return s.scrub if s.encoding == Encoding::UTF_8
+
+      if s.encoding == Encoding::ASCII_8BIT
+        utf8 = s.dup.force_encoding(Encoding::UTF_8)
+        return utf8 if utf8.valid_encoding?
+
+        return s.encode(Encoding::UTF_8, Encoding::Windows_31J, invalid: :replace, undef: :replace)
+      end
+
+      s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
     end
   end
 end

@@ -14,8 +14,10 @@ ActiveRecord::MigrationContext.new(migrations_path).migrate
 module RuQueryTestHelper
   def setup
     super
+    Document.delete_all
     MiruSnapshot.delete_all
     Metric.delete_all
     ImportBatch.delete_all
+    ActiveRecord::Base.connection.execute("DELETE FROM search_entries")
   end
 end

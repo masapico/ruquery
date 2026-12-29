@@ -1,0 +1,184 @@
+<div class="level page-header">
+  <div class="level-left">
+    <div>
+      <h1 class="title is-4">資料・メモカタログ</h1>
+      <p class="subtitle is-7 has-text-grey">PDF / Excel / テキスト / Markdown の本文を自動抽出し、手書きメモとあわせて全文検索できます。</p>
+    </div>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="notification is-danger is-light"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="columns">
+  <div class="column is-6">
+    <div class="box">
+      <h2 class="title is-6 mb-3">資料ファイルを取り込む（PDF / Excel / TXT / MD）</h2>
+      <form action="/documents/upload" method="post" enctype="multipart/form-data">
+        <div class="field">
+          <label class="label is-small">ファイル *</label>
+          <input class="input is-small" type="file" name="file" accept=".pdf,.xlsx,.txt,.md,.markdown,.csv" required>
+        </div>
+        <div class="columns is-variable is-2">
+          <div class="column is-7">
+            <label class="label is-small">タイトル（空欄時はファイル名）</label>
+            <input class="input is-small" type="text" name="title" placeholder="例: 2026年10月 キャンペーン振り返り報告書">
+          </div>
+          <div class="column is-5">
+            <label class="label is-small">対象日・会議日</label>
+            <input class="input is-small" type="date" name="reference_date" value="<%= Date.today.iso8601 %>">
+          </div>
+        </div>
+        <div class="columns is-variable is-2">
+          <div class="column is-6">
+            <label class="label is-small">タグ（カンマ区切り）</label>
+            <input class="input is-small" type="text" name="tags" placeholder="例: 議事録, 営業部, 障害対応">
+          </div>
+          <div class="column is-6">
+            <label class="label is-small">保管パス・URL メモ（任意）</label>
+            <input class="input is-small" type="text" name="file_path" placeholder="例: \\fileserver\docs\report.pdf">
+          </div>
+        </div>
+        <div class="level is-mobile mt-2">
+          <div class="level-left">
+            <label class="checkbox is-size-7">
+              <input type="checkbox" name="allow_duplicate" value="1"> 同一ファイルの重複取り込みを許可
+            </label>
+          </div>
+          <div class="level-right">
+            <button class="button is-small is-primary" type="submit">本文を抽出して登録</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="column is-6">
+    <div class="box">
+      <h2 class="title is-6 mb-3">メモを直接書く</h2>
+      <form action="/documents/notes" method="post">
+        <div class="columns is-variable is-2">
+          <div class="column is-7">
+            <label class="label is-small">タイトル *</label>
+            <input class="input is-small" type="text" name="title" placeholder="例: 10月15日の売上急増の背景メモ" required>
+          </div>
+          <div class="column is-5">
+            <label class="label is-small">対象日</label>
+            <input class="input is-small" type="date" name="reference_date" value="<%= Date.today.iso8601 %>">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label is-small">タグ（カンマ区切り）</label>
+          <input class="input is-small" type="text" name="tags" placeholder="例: 気づき, 定例会">
+        </div>
+        <div class="field">
+          <label class="label is-small">本文</label>
+          <textarea class="textarea is-small" name="body_text" rows="3" placeholder="データ変化の背景や関係者のコメント、参考リンクなど..."></textarea>
+        </div>
+        <div class="has-text-right">
+          <button class="button is-small is-primary is-light" type="submit">メモを保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <form action="/documents" method="get">
+    <div class="columns is-multiline">
+      <div class="column is-3">
+        <label class="label is-small">キーワード</label>
+        <input class="input is-small" type="text" name="q" value="<%= h(@filters[:q]) %>" placeholder="タイトル・本文・パス...">
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">種別</label>
+        <div class="select is-small is-fullwidth">
+          <select name="doc_type">
+            <option value="">すべて</option>
+            <% Document::DOC_TYPES.each do |t| %>
+              <option value="<%= t %>" <%= "selected" if @filters[:doc_type] == t %>><%= t.upcase %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">タグ</label>
+        <div class="select is-small is-fullwidth">
+          <select name="tag">
+            <option value="">すべて</option>
+            <% @all_tags.each do |t| %>
+              <option value="<%= h(t) %>" <%= "selected" if @filters[:tag] == t %>><%= h(t) %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">対象日（開始）</label>
+        <input class="input is-small" type="date" name="from" value="<%= h(@filters[:from]) %>">
+      </div>
+      <div class="column is-2">
+        <label class="label is-small">対象日（終了）</label>
+        <input class="input is-small" type="date" name="to" value="<%= h(@filters[:to]) %>">
+      </div>
+      <div class="column is-1 is-flex is-align-items-flex-end">
+        <button class="button is-small is-primary is-fullwidth" type="submit">検索</button>
+      </div>
+    </div>
+    <% if @filters.any? %>
+      <a class="is-size-7" href="/documents">条件をリセット</a>
+    <% end %>
+  </form>
+</div>
+
+<div class="box">
+  <% if @documents.empty? %>
+    <p class="has-text-grey">登録された資料・メモはまだありません。</p>
+  <% else %>
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-hoverable is-narrow">
+        <thead>
+          <tr>
+            <th>対象日</th>
+            <th>種別</th>
+            <th>タイトル</th>
+            <th>タグ</th>
+            <th>抜粋</th>
+            <th class="has-text-right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @documents.each do |doc| %>
+            <tr>
+              <td class="is-family-monospace is-nowrap"><%= doc.reference_date&.iso8601 || "-" %></td>
+              <td class="is-nowrap"><span class="tag is-light is-small"><%= h(doc.doc_type.upcase) %></span></td>
+              <td>
+                <a class="has-text-weight-semibold" href="/documents/<%= doc.id %>"><%= h(doc.title) %></a>
+                <% if doc.file_path.present? %>
+                  <div class="is-size-7 has-text-grey"><%= h(doc.file_path) %></div>
+                <% end %>
+              </td>
+              <td>
+                <% doc.tag_list.each do |t| %>
+                  <a class="tag is-small is-light" href="/documents?tag=<%= URI.encode_www_form_component(t) %>">#<%= h(t) %></a>
+                <% end %>
+              </td>
+              <td class="is-size-7 has-text-grey">
+                <%= h(doc.body_text.to_s.gsub(/\s+/, " ").strip.slice(0, 90)) %><%= "…" if doc.body_text.to_s.length > 90 %>
+              </td>
+              <td class="has-text-right is-nowrap">
+                <a class="button is-small is-light" href="/documents/<%= doc.id %>">詳細</a>
+                <form action="/documents/<%= doc.id %>/delete" method="post" style="display: inline;" onsubmit="return confirm('この資料を削除しますか？');">
+                  <button class="button is-small is-danger is-light" type="submit">削除</button>
+                </form>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

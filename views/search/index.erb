@@ -1,0 +1,84 @@
+<div class="level page-header">
+  <div class="level-left">
+    <div>
+      <h1 class="title is-4">横断検索（SQLite FTS5）</h1>
+      <p class="subtitle is-7 has-text-grey">資料・メモ、Miru スナップショット（吹き出しコメント含む）、定期データをまとめて検索します。</p>
+    </div>
+  </div>
+  <div class="level-right">
+    <form action="/search/rebuild" method="post">
+      <input type="hidden" name="q" value="<%= h(@q) %>">
+      <button class="button is-small is-light" type="submit">検索インデックスを再構築</button>
+    </form>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+<% end %>
+
+<div class="box">
+  <form action="/search" method="get">
+    <div class="field has-addons">
+      <div class="control is-expanded">
+        <input class="input" type="search" name="q" value="<%= h(@q) %>" placeholder="例: キャンペーン、売上、障害、クラウド契約..." autofocus>
+      </div>
+      <% if @selected_type %>
+        <input type="hidden" name="type" value="<%= h(@selected_type) %>">
+      <% end %>
+      <div class="control">
+        <button class="button is-primary" type="submit">横断検索</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<% if @q.present? %>
+  <div class="tabs is-boxed is-small mb-4">
+    <ul>
+      <li class="<%= 'is-active' unless @selected_type %>">
+        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>">すべて (<%= @total_all %>)</a>
+      </li>
+      <li class="<%= 'is-active' if @selected_type == 'Document' %>">
+        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Document">資料・メモ (<%= @counts['Document'].to_i %>)</a>
+      </li>
+      <li class="<%= 'is-active' if @selected_type == 'MiruSnapshot' %>">
+        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=MiruSnapshot">スナップショット (<%= @counts['MiruSnapshot'].to_i %>)</a>
+      </li>
+      <li class="<%= 'is-active' if @selected_type == 'Metric' %>">
+        <a href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Metric">定期データ (<%= @counts['Metric'].to_i %>)</a>
+      </li>
+    </ul>
+  </div>
+
+  <% if @results.empty? %>
+    <div class="box has-text-grey">
+      「<strong><%= h(@q) %></strong>」に一致するデータが見つかりませんでした。
+    </div>
+  <% else %>
+    <% @results.each do |item| %>
+      <% badge_label, badge_class = case item[:item_type]
+         when "Document" then ["資料・メモ", "is-info is-light"]
+         when "MiruSnapshot" then ["スナップショット", "is-primary is-light"]
+         else ["定期データ", "is-light"]
+         end %>
+      <div class="box mb-3 p-4">
+        <div class="level is-mobile mb-1">
+          <div class="level-left">
+            <span class="tag is-small mr-2 <%= badge_class %>"><%= badge_label %></span>
+            <a class="has-text-weight-bold" href="<%= item[:url] %>"><%= highlight_terms(item[:title], @terms) %></a>
+          </div>
+          <div class="level-right is-size-7 has-text-grey is-family-monospace">
+            <%= h(item[:reference_date].presence || "-") %>
+          </div>
+        </div>
+        <% if item[:subtitle].present? %>
+          <p class="is-size-7 has-text-grey mb-1"><%= highlight_terms(item[:subtitle], @terms) %></p>
+        <% end %>
+        <% if item[:excerpt].present? %>
+          <p class="is-size-7"><%= highlight_terms(item[:excerpt], @terms) %></p>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

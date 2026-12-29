@@ -15,6 +15,9 @@ gem "csv", "~> 3.3"
 gem "roo", "~> 4.0"
 gem "caxlsx", "~> 4.3"
 
+# Phase 2: PDF text extraction
+gem "pdf-reader", "~> 2.14"
+
 group :test do
   gem "minitest", "~> 5.25"
   gem "rack-test", "~> 2.2"

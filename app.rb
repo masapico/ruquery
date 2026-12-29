@@ -58,6 +58,16 @@ class RuQueryApp < Sinatra::Base
 
       request.path_info.start_with?(prefix)
     end
+
+    # HTML エスケープ後に検索語を <mark> で安全にハイライトする
+    def highlight_terms(text, terms)
+      escaped = h(text.to_s)
+      list = Array(terms).map(&:to_s).reject(&:empty?).sort_by { |t| -t.length }
+      return escaped if list.empty?
+
+      pattern = Regexp.union(list.map { |t| h(t) })
+      escaped.gsub(pattern) { |m| "<mark>#{m}</mark>" }
+    end
   end
 
   # 疎通・バージョン確認用の軽量ヘルスチェック API

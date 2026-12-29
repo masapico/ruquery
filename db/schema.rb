@@ -10,7 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290003) do
+ActiveRecord::Schema[8.1].define(version: 202612290005) do
+  create_table "documents", force: :cascade do |t|
+    t.integer "import_batch_id"
+    t.string "title", null: false
+    t.string "doc_type", default: "note", null: false
+    t.string "file_path", default: "", null: false
+    t.date "reference_date"
+    t.text "body_text", default: "", null: false
+    t.string "tags", default: "", null: false
+    t.datetime "file_updated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["doc_type"], name: "index_documents_on_doc_type"
+    t.index ["import_batch_id"], name: "index_documents_on_import_batch_id"
+    t.index ["reference_date"], name: "index_documents_on_reference_date"
+  end
+
   create_table "import_batches", force: :cascade do |t|
     t.string "source_type", null: false
     t.string "file_name", null: false
@@ -58,5 +74,10 @@ ActiveRecord::Schema[8.1].define(version: 202612290003) do
     t.index ["source_dataset"], name: "index_miru_snapshots_on_source_dataset"
   end
 
+  add_foreign_key "documents", "import_batches"
   add_foreign_key "metrics", "import_batches"
+
+  # Virtual tables defined in this database.
+  # Note that virtual tables may not work with other database engines. Be careful if changing database.
+  create_virtual_table "search_entries", "fts5", ["item_type UNINDEXED", "item_id UNINDEXED", "title", "subtitle", "body", "tags", "reference_date UNINDEXED", "tokenize = 'trigram'"]
 end

@@ -20,6 +20,9 @@ class Metric < ActiveRecord::Base
   validates :dataset_name, :recorded_on, presence: true
   validates :amount, numericality: true
 
+  after_commit :sync_search_index, on: %i[create update]
+  after_commit :remove_from_search_index, on: :destroy
+
   # 新しい順 / 古い順
   scope :recent, -> { order(recorded_on: :desc, id: :desc) }
   scope :chronological, -> { order(recorded_on: :asc, id: :asc) }
@@ -80,5 +83,15 @@ class Metric < ActiveRecord::Base
     return value.to_date if value.respond_to?(:to_date)
 
     Date.parse(value.to_s)
+  end
+
+  private
+
+  def sync_search_index
+    Services::SearchIndex.upsert!(self)
+  end
+
+  def remove_from_search_index
+    Services::SearchIndex.remove!("Metric", id)
   end
 end
