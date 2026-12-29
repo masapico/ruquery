@@ -15,8 +15,6 @@ class RuQueryApp < Sinatra::Base
 
     @widgets = DashboardWidget.ordered.to_a
     @has_data = Metric.exists?
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     erb :dashboard
   end

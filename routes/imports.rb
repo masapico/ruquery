@@ -4,6 +4,8 @@
 # routes/imports.rb
 # ------------------------------------------------------------------------------
 # ファイルアップロード取り込み（/imports）と履歴管理・バッチ単位削除のルーティング。
+# 一定サイズ以上のファイルは Services::ImportJobRunner でバックグラウンド取り込みし、
+# 進捗は /api/imports/:id/status をポーリングして画面に表示します。
 # ==============================================================================
 
 class RuQueryApp < Sinatra::Base
@@ -12,9 +14,7 @@ class RuQueryApp < Sinatra::Base
     @page_title = "データ取り込み"
     @importers = Importers::Base.options
     @batches = ImportBatch.recent.limit(100)
-    # session.delete で 1 回だけ表示するフラッシュメッセージを取り出す
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
+    @running_batches = ImportBatch.in_progress.recent
     erb :"imports/index"
   end
 
@@ -22,24 +22,27 @@ class RuQueryApp < Sinatra::Base
   post "/imports" do
     upload = params[:file]
     unless upload.is_a?(Hash) && upload[:tempfile]
-      session[:flash_alert] = "アップロードするファイル（.csv / .xlsx）を選択してください。"
+      session[:flash_alert] = "アップロードするファイルを選択してください。"
       redirect "/imports"
     end
 
     source_type = params[:source_type].presence || "metric_csv_xlsx"
-    dataset_name = params[:dataset_name].to_s.strip.presence
-    allow_duplicate = params[:allow_duplicate] == "1"
-
     importer_class = Importers::Base.find(source_type)
-    importer = importer_class.new(
-      upload[:tempfile].path,
+    options = {
       file_name: upload[:filename],
-      dataset_name: dataset_name,
-      allow_duplicate: allow_duplicate
-    )
+      dataset_name: params[:dataset_name].to_s.strip.presence,
+      allow_duplicate: params[:allow_duplicate] == "1"
+    }
 
-    batch = importer.run!
-    session[:flash_notice] = "「#{batch.file_name}」から #{batch.record_count} 件を取り込みました（Batch ##{batch.id}）。"
+    if Services::ImportJobRunner.async?(upload[:tempfile].path)
+      staged = Services::ImportJobRunner.stage(upload[:tempfile].path, upload[:filename])
+      batch = Services::ImportJobRunner.start(importer_class.new(staged, **options), staged_path: staged)
+      session[:flash_notice] = "「#{batch.file_name}」をバックグラウンドで取り込んでいます（Batch ##{batch.id}）。" \
+                               "進捗はこの画面に表示されます。ほかの画面へ移動しても処理は続きます。"
+    else
+      batch = importer_class.new(upload[:tempfile].path, **options).run!
+      session[:flash_notice] = "「#{batch.file_name}」から #{batch.record_count} 件を取り込みました（Batch ##{batch.id}）。"
+    end
   rescue Importers::DuplicateImportError => e
     session[:flash_alert] = e.message
   rescue StandardError => e
@@ -51,7 +54,9 @@ class RuQueryApp < Sinatra::Base
   # 取り込みバッチ単位での削除（ImportBatch の dependent 設定により明細も同時削除）
   post "/imports/:id/delete" do
     batch = ImportBatch.find_by(id: params[:id])
-    if batch
+    if batch&.pending? && Services::ImportJobRunner.running?(batch.id)
+      session[:flash_alert] = "Batch ##{batch.id} は取り込み中のため削除できません。完了してから削除してください。"
+    elsif batch
       name = batch.file_name
       count = batch.record_count
       batch.destroy!
@@ -60,5 +65,14 @@ class RuQueryApp < Sinatra::Base
       session[:flash_alert] = "指定された取り込みバッチが見つかりませんでした。"
     end
     redirect "/imports"
+  end
+
+  # バックグラウンド取り込みの進捗（JSON）
+  get "/api/imports/:id/status" do
+    content_type :json
+    batch = ImportBatch.find_by(id: params[:id])
+    halt 404, { error: "Import batch not found" }.to_json unless batch
+
+    Services::ImportJobRunner.status_payload(batch).to_json
   end
 end

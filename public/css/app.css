@@ -210,6 +210,7 @@ mark {
 }
 
 .rq-header-search {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -220,7 +221,7 @@ mark {
   width: 220px;
   height: 2.25rem !important;
   font-size: 0.85rem !important;
-  padding: 4px 10px !important;
+  padding: 4px 28px 4px 10px !important;
 }
 
 .rq-main {
@@ -726,4 +727,212 @@ mark {
   background: var(--rq-surface-sub);
   border: 1px solid var(--rq-border-subtle);
   font-size: 0.88rem;
+}
+
+/* ---------- フラッシュ通知（A-1） ---------- */
+
+.rq-flash-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.rq-flash-area .rq-banner {
+  margin-bottom: 0;
+}
+
+.rq-flash {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rq-flash__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rq-flash__close {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+  opacity: 0.7;
+}
+
+.rq-flash__close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* ---------- キーボードショートカット表示（A-4） ---------- */
+
+.rq-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 5px;
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--rq-text-muted);
+  background: var(--rq-surface-sub);
+  border: 1px solid var(--rq-border);
+  border-radius: 4px;
+}
+
+.rq-header-search__kbd {
+  position: absolute;
+  right: 64px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---------- エラーページ（A-5） ---------- */
+
+.rq-error-page {
+  max-width: 560px;
+  margin: 48px auto;
+  padding: 36px 28px;
+  background: var(--rq-surface);
+  border: 1px solid var(--rq-border-subtle);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.rq-error-page__code {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rq-ruby);
+}
+
+.rq-error-page__title {
+  margin: 12px 0 8px;
+  font-size: 1.35rem;
+  color: var(--color-neutral-solid-gray-900);
+}
+
+.rq-error-page__message {
+  margin: 0 0 12px;
+  color: var(--rq-text-muted);
+  font-size: 0.92rem;
+}
+
+.rq-error-page__detail {
+  margin: 0 0 20px;
+  font-size: 0.85rem;
+  word-break: break-word;
+}
+
+.rq-error-page__actions {
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.rq-error-page__search {
+  justify-content: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--rq-border-subtle);
+}
+
+.rq-error-page__search input {
+  width: 240px;
+}
+
+/* ---------- ページネーション省略記号（C-2） ---------- */
+
+.rq-pagination__ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  color: var(--rq-text-muted);
+  font-size: 0.84rem;
+}
+
+/* ---------- ドラッグ＆ドロップ・自動選択ヒント（A-6） ---------- */
+
+.rq-file-input {
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rq-file-input.is-dragover {
+  border-color: var(--rq-key);
+  border-style: dashed;
+  background: var(--color-primitive-blue-50);
+  box-shadow: 0 0 0 3px rgba(0, 23, 193, 0.12);
+}
+
+.rq-importer-hint {
+  margin: 4px 0 0;
+}
+
+/* ---------- 非同期取り込み進捗バー（C-5） ---------- */
+
+.rq-import-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rq-import-progress__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rq-import-progress__message {
+  margin: 0;
+}
+
+.rq-progress {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-neutral-solid-gray-200);
+}
+
+.rq-progress__bar {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--rq-key);
+  transition: width 0.25s ease, background-color 0.2s ease;
+}
+
+.rq-progress__bar.is-indeterminate {
+  position: absolute;
+  width: 40%;
+  animation: rq-indeterminate 1.4s ease-in-out infinite;
+}
+
+.rq-progress__bar.is-success {
+  background: #1a7f37;
+}
+
+.rq-progress__bar.is-error {
+  background: var(--rq-ruby);
+}
+
+@keyframes rq-indeterminate {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
 }

@@ -1,0 +1,34 @@
+<% if total_pages > 1 %>
+  <% window = ([1, page - 2].max..[total_pages, page + 2].min).to_a %>
+  <nav class="rq-pagination" aria-label="ページネーション">
+    <% if page > 1 %>
+      <a class="rq-pagination__link" rel="prev" href="<%= base_path %><%= query_suffix(query.merge(page: page - 1)) %>">前へ</a>
+    <% else %>
+      <span class="rq-pagination__link is-disabled" aria-disabled="true">前へ</span>
+    <% end %>
+
+    <% if window.first > 1 %>
+      <a class="rq-pagination__link" href="<%= base_path %><%= query_suffix(query.merge(page: 1)) %>">1</a>
+      <% if window.first > 2 %><span class="rq-pagination__ellipsis" aria-hidden="true">…</span><% end %>
+    <% end %>
+
+    <% window.each do |p| %>
+      <% if p == page %>
+        <span class="rq-pagination__link is-current" aria-current="page"><%= p %></span>
+      <% else %>
+        <a class="rq-pagination__link" href="<%= base_path %><%= query_suffix(query.merge(page: p)) %>"><%= p %></a>
+      <% end %>
+    <% end %>
+
+    <% if window.last < total_pages %>
+      <% if window.last < total_pages - 1 %><span class="rq-pagination__ellipsis" aria-hidden="true">…</span><% end %>
+      <a class="rq-pagination__link" href="<%= base_path %><%= query_suffix(query.merge(page: total_pages)) %>"><%= total_pages %></a>
+    <% end %>
+
+    <% if page < total_pages %>
+      <a class="rq-pagination__link" rel="next" href="<%= base_path %><%= query_suffix(query.merge(page: page + 1)) %>">次へ</a>
+    <% else %>
+      <span class="rq-pagination__link is-disabled" aria-disabled="true">次へ</span>
+    <% end %>
+  </nav>
+<% end %>

@@ -9,7 +9,8 @@
 
 module Importers
   class LogImporter < Base
-    register "app_log", label: "ログデータ (.log / .txt / .jsonl / .csv)"
+    register "app_log", label: "ログデータ (.log / .txt / .jsonl / .csv)",
+                        extensions: %w[.log .jsonl .ndjson .json .tsv], sort_order: 30
 
     CHUNK_SIZE = 500
 
@@ -23,6 +24,7 @@ module Importers
     protected
 
     def import_rows(batch)
+      report_progress("ログファイルを読み込んでいます")
       text = read_utf8_text(file_path)
       raise ImportError, "ログファイルが空です" if text.strip.empty?
 
@@ -34,6 +36,7 @@ module Importers
         fallback_time: File.mtime(file_path)
       )
 
+      report_progress("ログを解析しています")
       result = parser.parse_text(text)
       raise ImportError, result[:error] if result[:error].present?
 
@@ -54,11 +57,13 @@ module Importers
         }
       end
 
-      records.each_slice(CHUNK_SIZE) do |chunk|
+      records.each_slice(CHUNK_SIZE).with_index do |chunk, i|
+        report_progress("データベースへ登録しています", done: i * CHUNK_SIZE, total: records.size)
         LogEntry.insert_all!(chunk)
       end
 
       # insert_all! はコールバックをスキップするため、バッチ単位で FTS5 インデックスへ一括同期
+      report_progress("検索インデックスを更新しています", done: records.size, total: records.size)
       Services::SearchIndex.index_logs_for_batch!(batch)
 
       records.size

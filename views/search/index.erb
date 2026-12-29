@@ -3,15 +3,12 @@
     <h1 class="rq-page-header__title">横断検索（SQLite FTS5）</h1>
     <p class="rq-page-header__sub">資料・メモ、Miru スナップショット（吹き出しコメント含む）、プロジェクト、タスク、定期データ、ログをまとめて検索します。</p>
   </div>
-  <form action="/search/rebuild" method="post">
+  <form action="/search/rebuild" method="post" data-loading="再構築中…">
     <input type="hidden" name="q" value="<%= h(@q) %>">
     <button class="dads-button" data-type="outline" data-size="sm" type="submit">検索インデックスを再構築</button>
   </form>
 </div>
 
-<% if @flash_notice %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
-<% end %>
 
 <div class="rq-card">
   <form action="/search" method="get">
@@ -42,6 +39,7 @@
       「<strong><%= h(@q) %></strong>」に一致するデータが見つかりませんでした。
     </div>
   <% else %>
+    <p class="rq-text-xs rq-text-muted rq-mb-2" style="margin-top: 0;">全 <%= format_number(@filtered_total) %> 件（<%= @page %> / <%= @total_pages %> ページ）</p>
     <% @results.each do |item| %>
       <% badge_label, badge_color = case item[:item_type]
          when "Document" then ["資料・メモ", "blue"]
@@ -67,5 +65,6 @@
         <% end %>
       </div>
     <% end %>
+    <%= pagination_nav("/search", { q: @q, type: @selected_type }, @page, @total_pages) %>
   <% end %>
 <% end %>

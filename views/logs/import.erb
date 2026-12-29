@@ -6,17 +6,12 @@
   </div>
 </div>
 
-<% if @flash_notice %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
-<% end %>
-<% if @flash_alert %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
-<% end %>
+<%= erb :"imports/_progress", layout: false, locals: { batches: @running_batches } %>
 
 <div class="rq-card">
   <h2 class="rq-card__title">1. ファイル選択 ＆ 解析形式の設定</h2>
 
-  <form id="log-import-form" action="/logs/import" method="post" enctype="multipart/form-data">
+  <form id="log-import-form" action="/logs/import" method="post" enctype="multipart/form-data" data-loading="アップロード中…">
     <div class="rq-form-row">
       <div class="rq-field rq-field--grow">
         <label class="rq-label" for="log-file">ログファイル *</label>

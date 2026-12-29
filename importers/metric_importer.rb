@@ -15,7 +15,7 @@ require "roo"
 
 module Importers
   class MetricImporter < Base
-    register "metric_csv_xlsx", label: "定期データ (CSV / Excel)"
+    register "metric_csv_xlsx", label: "定期データ (CSV / Excel)", extensions: %w[.csv .xlsx], sort_order: 10
 
     # モデルの各カラムに対応するヘッダ名の別名リスト（先頭一致順に採用）
     HEADER_ALIASES = {
@@ -33,14 +33,17 @@ module Importers
     protected
 
     def import_rows(batch)
+      report_progress("ファイルを読み込んでいます")
       rows = extract_rows
       raise ImportError, "取り込み対象のデータ行が見つかりませんでした" if rows.empty?
 
       now = Time.current
       default_dataset = dataset_name || File.basename(file_name, ".*")
       records = []
+      total_rows = rows.size
 
       rows.each_with_index do |raw_row, idx|
+        report_progress("行を検証しています", done: idx, total: total_rows) if (idx % 1000).zero?
         line_no = idx + 2 # 1 行目はヘッダなのでデータ行は 2 行目から
         normalized = normalize_row(raw_row, line_no: line_no, default_dataset: default_dataset)
         next if normalized.nil?
@@ -56,11 +59,13 @@ module Importers
 
       # ActiveRecord 6+ のバルクインサート `insert_all!` で高速に登録
       # （1 件ずつ create! するより数千行の取り込みが圧倒的に速い）
-      records.each_slice(CHUNK_SIZE) do |chunk|
+      records.each_slice(CHUNK_SIZE).with_index do |chunk, i|
+        report_progress("データベースへ登録しています", done: i * CHUNK_SIZE, total: records.size)
         Metric.insert_all!(chunk)
       end
 
       # insert_all! はコールバックをスキップするため、FTS5 検索インデックスへまとめて同期
+      report_progress("検索インデックスを更新しています", done: records.size, total: records.size)
       Services::SearchIndex.index_metrics_for_batch!(batch)
 
       records.size

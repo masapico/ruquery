@@ -14,7 +14,8 @@ require "roo"
 
 module Importers
   class DocumentImporter < Base
-    register "document_file", label: "資料ファイル (PDF / Excel / テキスト / Markdown)"
+    register "document_file", label: "資料ファイル (PDF / Excel / テキスト / Markdown)",
+                              extensions: %w[.pdf .txt .md .markdown], sort_order: 20
 
     SUPPORTED_EXTS = {
       ".pdf" => "pdf",
@@ -46,8 +47,10 @@ module Importers
         raise ImportError, "未対応の資料形式です: #{ext}（.pdf / .xlsx / .txt / .md / .csv を指定してください）"
       end
 
+      report_progress("本文を抽出しています")
       body_text = extract_text(doc_type)
       parsed_ref_date = parse_reference_date
+      report_progress("原本ファイルを保管しています")
       stored_name = store_uploaded_file(batch, ext)
 
       @created_document = Document.create!(
@@ -89,7 +92,9 @@ module Importers
 
     def extract_pdf_text
       reader = PDF::Reader.new(file_path)
+      total_pages = reader.page_count
       pages = reader.pages.each_with_index.map do |page, idx|
+        report_progress("PDF の本文を抽出しています", done: idx, total: total_pages) if (idx % 10).zero?
         text = ensure_utf8(page.text).strip
         next if text.empty?
 

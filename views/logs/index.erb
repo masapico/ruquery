@@ -60,12 +60,6 @@
   </div>
 </div>
 
-<% if @flash_notice %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
-<% end %>
-<% if @flash_alert %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
-<% end %>
 
 <!-- 表示中ログの明示 ＆ クイック切替バー -->
 <div class="rq-card rq-card--tight" style="<%= @selected_batch ? 'border-left: 4px solid var(--rq-key); background: #f8fafc;' : '' %>">

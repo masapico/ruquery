@@ -12,6 +12,7 @@
 require "bundler/setup" # Gemfile / vendor/bundle 配下の gem パスを自動設定
 require "fileutils"
 require "logger"
+require "securerandom"
 require "active_record"
 
 module RuQuery
@@ -30,6 +31,27 @@ module RuQuery
       filename = env == "test" ? "test.sqlite3" : "app.sqlite3"
       File.join(ROOT, "db", filename)
     end
+  end
+
+  # Cookie セッション署名用シークレット。
+  # 初回起動時に db/.session_secret へランダム生成して保存し、以降は同じ値を使う
+  # （固定値をソースに埋め込まないため。Rack 3 では 64 バイト以上が必須）
+  def self.session_secret!(path = File.join(ROOT, "db", ".session_secret"))
+    if File.file?(path)
+      secret = File.read(path).strip
+      return secret if secret.bytesize >= 64
+    end
+
+    secret = SecureRandom.hex(64)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, secret)
+    secret
+  end
+
+  # このバイト数以上のアップロードはバックグラウンドで取り込む（既定 1MB）
+  # 環境変数 RUQUERY_ASYNC_IMPORT_BYTES で変更可能（0 ですべて非同期）
+  def self.async_import_threshold
+    ENV.fetch("RUQUERY_ASYNC_IMPORT_BYTES", (1024 * 1024).to_s).to_i
   end
 
   # ActiveRecord 8.1 で SQLite3 へ直接接続（sinatra-activerecord を使わないシンプル構成）

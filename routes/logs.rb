@@ -18,8 +18,6 @@ class RuQueryApp < Sinatra::Base
     @components = LogEntry.components
     @log_batches = ImportBatch.where(source_type: "app_log").succeeded.recent.limit(50)
     @topics = Topic.active.recent.limit(50)
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     # 横断検索等からのジャンプ用ハイライト
     @highlighted_entry = params[:highlight].to_i.positive? ? LogEntry.find_by(id: params[:highlight].to_i) : nil
@@ -47,8 +45,7 @@ class RuQueryApp < Sinatra::Base
     @log_formats = LogFormat.ordered
     @regex_templates = Services::LogParser::REGEX_TEMPLATES
     @recent_log_batches = ImportBatch.where(source_type: "app_log").recent.limit(20)
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
+    @running_batches = ImportBatch.where(source_type: "app_log").in_progress.recent
 
     erb :"logs/import"
   end
@@ -75,18 +72,24 @@ class RuQueryApp < Sinatra::Base
       fmt.save!
     end
 
-    importer = Importers::LogImporter.new(
-      upload[:tempfile].path,
+    importer_options = {
       file_name: upload[:filename],
       dataset_name: dataset_name,
       allow_duplicate: allow_duplicate,
       parser_config: parser_config
-    )
+    }
+    format_msg = save_format_name ? " 形式「#{save_format_name}」を保存しました。" : ""
 
-    batch = importer.run!
-    msg = "「#{batch.file_name}」から #{batch.record_count} 件のログを取り込みました（Batch ##{batch.id}）。"
-    msg += " 形式「#{save_format_name}」を保存しました。" if save_format_name
-    session[:flash_notice] = msg
+    if Services::ImportJobRunner.async?(upload[:tempfile].path)
+      staged = Services::ImportJobRunner.stage(upload[:tempfile].path, upload[:filename])
+      importer = Importers::LogImporter.new(staged, **importer_options)
+      batch = Services::ImportJobRunner.start(importer, staged_path: staged)
+      session[:flash_notice] = "「#{batch.file_name}」をバックグラウンドで取り込んでいます（Batch ##{batch.id}）。#{format_msg}"
+      redirect "/logs/import"
+    end
+
+    batch = Importers::LogImporter.new(upload[:tempfile].path, **importer_options).run!
+    session[:flash_notice] = "「#{batch.file_name}」から #{batch.record_count} 件のログを取り込みました（Batch ##{batch.id}）。#{format_msg}"
     redirect "/logs?batch_id=#{batch.id}"
   rescue Importers::DuplicateImportError => e
     session[:flash_alert] = e.message

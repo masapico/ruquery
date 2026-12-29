@@ -1,0 +1,18 @@
+<div class="rq-error-page">
+  <p class="rq-error-page__code"><%= code %></p>
+  <h1 class="rq-error-page__title"><%= h(heading) %></h1>
+  <p class="rq-error-page__message"><%= h(message) %></p>
+  <% if detail.to_s.strip != "" %>
+    <p class="rq-error-page__detail"><code><%= h(detail) %></code></p>
+  <% end %>
+
+  <div class="rq-actions rq-error-page__actions">
+    <a class="dads-button" data-type="solid-fill" data-size="sm" href="/">ダッシュボードへ戻る</a>
+    <button class="dads-button" data-type="outline" data-size="sm" type="button" onclick="history.back()">前の画面へ戻る</button>
+  </div>
+
+  <form class="rq-actions rq-error-page__search" action="/search" method="get" role="search">
+    <input class="dads-input-text__input" data-size="sm" type="search" name="q" placeholder="横断検索で探す" aria-label="横断検索で探す">
+    <button class="dads-button" data-type="outline" data-size="sm" type="submit">検索</button>
+  </form>
+</div>

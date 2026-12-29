@@ -6,24 +6,19 @@
   <a class="dads-button" data-type="outline" data-size="sm" href="/logs/import">ログ取り込み（プレビュー・形式定義付き）</a>
 </div>
 
-<% if @flash_notice %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
-<% end %>
-<% if @flash_alert %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
-<% end %>
+<%= erb :"imports/_progress", layout: false, locals: { batches: @running_batches } %>
 
 <div class="rq-card">
   <h2 class="rq-card__title">ファイルアップロード</h2>
-  <form action="/imports" method="post" enctype="multipart/form-data">
+  <form action="/imports" method="post" enctype="multipart/form-data" data-loading="アップロード中…">
     <div class="rq-form-row">
       <div class="rq-field rq-field--grow">
         <label class="rq-label" for="imp-type">取り込み形式（Importer）</label>
         <span class="dads-select rq-select-full">
           <span class="dads-select__control">
-            <select class="dads-select__select" data-size="sm" id="imp-type" name="source_type">
+            <select class="dads-select__select" data-size="sm" id="imp-type" name="source_type" data-importer-select>
               <% @importers.each do |imp| %>
-                <option value="<%= h(imp[:key]) %>"><%= h(imp[:label]) %></option>
+                <option value="<%= h(imp[:key]) %>" data-exts="<%= h(imp[:extensions].join(' ')) %>"><%= h(imp[:label]) %></option>
               <% end %>
             </select>
             <%= dads_select_chevron %>
@@ -38,7 +33,9 @@
 
       <div class="rq-field rq-field--grow">
         <label class="rq-label" for="imp-file">ファイル *</label>
-        <input class="rq-file-input" id="imp-file" type="file" name="file" accept=".csv,.xlsx,.pdf,.txt,.md,.log,.jsonl,.ndjson,.json,.tsv" required>
+        <input class="rq-file-input" id="imp-file" type="file" name="file" accept=".csv,.xlsx,.pdf,.txt,.md,.markdown,.log,.jsonl,.ndjson,.json,.tsv" required
+               data-importer-target="#imp-type">
+        <p class="rq-text-xs rq-text-muted rq-importer-hint" data-importer-hint hidden></p>
       </div>
     </div>
 
@@ -92,6 +89,8 @@
               <td class="rq-nowrap">
                 <% if batch.success? %>
                   <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="green">success</span>
+                <% elsif batch.pending? %>
+                  <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue">取り込み中</span>
                 <% else %>
                   <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="red" title="<%= h(batch.error_message) %>">failed</span>
                 <% end %>
@@ -102,10 +101,12 @@
                   <% if batch.source_type == "app_log" && batch.success? %>
                     <a class="dads-button" data-type="outline" data-size="sm" href="/logs?batch_id=<%= batch.id %>">ログを見る</a>
                   <% end %>
+                  <% unless batch.pending? %>
                   <form action="/imports/<%= batch.id %>/delete" method="post" style="display: inline;"
                         onsubmit="return confirm('Batch #<%= batch.id %>（<%= h(batch.file_name) %>）と紐づくレコードを削除しますか？');">
                     <button class="dads-button rq-button--danger" data-type="outline" data-size="sm" type="submit">削除（ロールバック）</button>
                   </form>
+                  <% end %>
                 </div>
               </td>
             </tr>

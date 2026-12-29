@@ -27,24 +27,16 @@ class RuQueryApp < Sinatra::Base
 
     @topics = Topic.active.recent
     @all_contexts = Task.all_contexts
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     erb :"tasks/index"
   end
 
   post "/tasks" do
-    due = begin
-      params[:due_on].to_s.strip.present? ? Date.parse(params[:due_on].to_s.strip) : nil
-    rescue Date::Error
-      nil
-    end
-
     task = Task.new(
       title: params[:title].to_s.strip,
       status: Task::STATUSES.include?(params[:status]) ? params[:status] : "inbox",
       context: params[:context].to_s.strip,
-      due_on: due,
+      due_on: parse_date_param(params[:due_on]),
       note: params[:note].to_s.strip,
       topic_id: params[:topic_id].to_s.strip.presence,
       document_id: params[:document_id].to_s.strip.presence,
@@ -57,12 +49,7 @@ class RuQueryApp < Sinatra::Base
       session[:flash_alert] = "追加に失敗しました: #{task.errors.full_messages.join(', ')}"
     end
 
-    return_to = params[:return_to].to_s.strip
-    if return_to.start_with?("/") && !return_to.start_with?("//")
-      redirect return_to
-    else
-      redirect "/tasks?status=#{task.status}"
-    end
+    redirect safe_return_to("/tasks?status=#{task.status}")
   end
 
   post "/tasks/:id/status" do
@@ -75,12 +62,7 @@ class RuQueryApp < Sinatra::Base
       session[:flash_notice] = "「#{task.title}」を #{task.status_label} に変更しました。"
     end
 
-    return_to = params[:return_to].to_s.strip
-    if return_to.start_with?("/") && !return_to.start_with?("//")
-      redirect return_to
-    else
-      redirect "/tasks?status=#{params[:from_status].presence || 'next'}"
-    end
+    redirect safe_return_to("/tasks?status=#{params[:from_status].presence || 'next'}")
   end
 
   get "/tasks/:id/edit" do
@@ -88,12 +70,10 @@ class RuQueryApp < Sinatra::Base
     halt 404, "Task not found" unless @task
 
     @page_title = "タスク編集"
-    @return_to = params[:return_to].to_s.strip
-    @return_to = "/tasks?status=#{@task.status}" unless @return_to.start_with?("/") && !@return_to.start_with?("//")
+    @return_to = safe_return_to("/tasks?status=#{@task.status}")
     @topics = Topic.recent
     @documents = Document.recent.limit(100)
     @snapshots = MiruSnapshot.recent.limit(100)
-    @flash_alert = session.delete(:flash_alert)
 
     erb :"tasks/edit"
   end
@@ -102,17 +82,11 @@ class RuQueryApp < Sinatra::Base
     task = Task.find_by(id: params[:id])
     halt 404, "Task not found" unless task
 
-    due = begin
-      params[:due_on].to_s.strip.present? ? Date.parse(params[:due_on].to_s.strip) : nil
-    rescue Date::Error
-      task.due_on
-    end
-
     attrs = {
       title: params[:title].to_s.strip,
       status: Task::STATUSES.include?(params[:status]) ? params[:status] : task.status,
       context: params[:context].to_s.strip,
-      due_on: due,
+      due_on: parse_date_param(params[:due_on], invalid: task.due_on),
       note: params[:note].to_s.strip,
       topic_id: params[:topic_id].to_s.strip.presence,
       document_id: params[:document_id].to_s.strip.presence,
@@ -120,12 +94,7 @@ class RuQueryApp < Sinatra::Base
     }
     if task.update(attrs)
       session[:flash_notice] = "タスク「#{task.title}」を更新しました。"
-      return_to = params[:return_to].to_s.strip
-      if return_to.start_with?("/") && !return_to.start_with?("//")
-        redirect return_to
-      else
-        redirect "/tasks?status=#{task.status}"
-      end
+      redirect safe_return_to("/tasks?status=#{task.status}")
     else
       session[:flash_alert] = "更新に失敗しました: #{task.errors.full_messages.join(', ')}"
       redirect "/tasks/#{task.id}/edit"
@@ -137,14 +106,7 @@ class RuQueryApp < Sinatra::Base
     halt 404, "Task not found" unless task
 
     task.move_in_topic!(params[:direction])
-    return_to = params[:return_to].to_s.strip
-    if return_to.start_with?("/") && !return_to.start_with?("//")
-      redirect return_to
-    elsif task.topic_id
-      redirect "/topics/#{task.topic_id}"
-    else
-      redirect "/tasks"
-    end
+    redirect safe_return_to(task.topic_id ? "/topics/#{task.topic_id}" : "/tasks")
   end
 
   post "/tasks/:id/delete" do
@@ -154,11 +116,6 @@ class RuQueryApp < Sinatra::Base
       task.destroy!
       session[:flash_notice] = "タスク「#{title}」を削除しました。"
     end
-    return_to = params[:return_to].to_s.strip
-    if return_to.start_with?("/") && !return_to.start_with?("//")
-      redirect return_to
-    else
-      redirect "/tasks"
-    end
+    redirect safe_return_to("/tasks")
   end
 end

@@ -3,6 +3,9 @@ db/*.sqlite3
 db/*.sqlite3-shm
 db/*.sqlite3-wal
 db/uploads/
+# Auto-generated session secret & staging area for background imports
+db/.session_secret
+db/tmp_imports/
 
 # Bundler local config / vendor (keep vendor/bundle untracked in git; packaged for workplace copy)
 .bundle/

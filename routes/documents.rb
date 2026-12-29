@@ -8,6 +8,8 @@
 # ==============================================================================
 
 class RuQueryApp < Sinatra::Base
+  DOCUMENTS_PER_PAGE = 30
+
   get "/documents" do
     @page_title = "資料・メモ"
     @filters = {
@@ -18,15 +20,16 @@ class RuQueryApp < Sinatra::Base
       to: params[:to].to_s.strip.presence
     }.compact
 
-    @documents = Document.recent
-                         .search(@filters[:q])
-                         .by_type(@filters[:doc_type])
-                         .by_tag(@filters[:tag])
-                         .in_period(@filters[:from], @filters[:to])
-                         .limit(100)
+    scoped = Document.recent
+                     .search(@filters[:q])
+                     .by_type(@filters[:doc_type])
+                     .by_tag(@filters[:tag])
+                     .in_period(@filters[:from], @filters[:to])
+
+    @total_count = scoped.count
+    @page, @total_pages = page_info(@total_count, DOCUMENTS_PER_PAGE)
+    @documents = scoped.limit(DOCUMENTS_PER_PAGE).offset((@page - 1) * DOCUMENTS_PER_PAGE)
     @all_tags = Document.all_tags
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     erb :"documents/index"
   end
@@ -63,11 +66,7 @@ class RuQueryApp < Sinatra::Base
 
   # 画面から直接メモ（doc_type: "note"）を作成
   post "/documents/notes" do
-    ref_date = begin
-      params[:reference_date].to_s.strip.present? ? Date.parse(params[:reference_date].to_s.strip) : Date.today
-    rescue Date::Error
-      Date.today
-    end
+    ref_date = parse_date_param(params[:reference_date], blank: Date.today, invalid: Date.today)
 
     doc = Document.new(
       title: params[:title].to_s.strip,
@@ -92,8 +91,6 @@ class RuQueryApp < Sinatra::Base
     halt 404, "Document not found" unless @document
 
     @page_title = @document.title
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     @q = params[:q].to_s.strip
     @terms = Services::SearchIndex.tokenize_query(@q)
@@ -160,11 +157,7 @@ class RuQueryApp < Sinatra::Base
     doc = Document.find_by(id: params[:id])
     halt 404, "Document not found" unless doc
 
-    ref_date = begin
-      params[:reference_date].to_s.strip.present? ? Date.parse(params[:reference_date].to_s.strip) : nil
-    rescue Date::Error
-      doc.reference_date
-    end
+    ref_date = parse_date_param(params[:reference_date], invalid: doc.reference_date)
 
     attrs = {
       title: params[:title].to_s.strip,

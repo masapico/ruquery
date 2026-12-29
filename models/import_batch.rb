@@ -24,11 +24,21 @@ class ImportBatch < ActiveRecord::Base
   scope :recent, -> { order(imported_at: :desc, id: :desc) }
   scope :succeeded, -> { where(status: "success") }
   scope :failed, -> { where(status: "failed") }
+  scope :in_progress, -> { where(status: "pending") }
 
-  # 同一 Importer 種別・同一ハッシュで過去に正常取り込み済みかを判定
-  # （失敗したバッチは再試行できるよう succeeded スコープに絞っている）
+  # 同一 Importer 種別・同一ハッシュで過去に正常取り込み済み（または取り込み中）かを判定
+  # （失敗したバッチは再試行できるよう対象外）
   def self.duplicate?(source_type:, file_hash:)
-    succeeded.exists?(source_type: source_type, file_hash: file_hash)
+    where(status: %w[success pending]).exists?(source_type: source_type, file_hash: file_hash)
+  end
+
+  # サーバー異常終了等で pending のまま残ったバッチを失敗扱いにする（起動時に呼ぶ）
+  def self.fail_interrupted!
+    in_progress.update_all(
+      status: "failed",
+      error_message: "サーバー停止により取り込みが中断されました。もう一度取り込んでください。",
+      updated_at: Time.current
+    )
   end
 
   def success?
@@ -37,6 +47,10 @@ class ImportBatch < ActiveRecord::Base
 
   def failed?
     status == "failed"
+  end
+
+  def pending?
+    status == "pending"
   end
 
   private

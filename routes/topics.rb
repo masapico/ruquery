@@ -13,8 +13,6 @@ class RuQueryApp < Sinatra::Base
     @topics = (@status_filter == "archived" ? Topic.archived : Topic.active).recent
     @active_count = Topic.active.count
     @archived_count = Topic.archived.count
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     erb :"topics/index"
   end
@@ -39,8 +37,6 @@ class RuQueryApp < Sinatra::Base
     halt 404, "Topic not found" unless @topic
 
     @page_title = @topic.title
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     @task_sort = %w[manual due status].include?(params[:task_sort]) ? params[:task_sort] : "manual"
     open_scope = @topic.tasks.open_tasks.includes(:document, :miru_snapshot)

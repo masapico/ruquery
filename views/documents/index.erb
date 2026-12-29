@@ -5,17 +5,11 @@
   </div>
 </div>
 
-<% if @flash_notice %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
-<% end %>
-<% if @flash_alert %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
-<% end %>
 
 <div class="rq-grid-2 rq-mb-3">
   <div class="rq-card" style="margin-bottom: 0;">
     <h2 class="rq-card__title">資料ファイルを取り込む（PDF / Excel / TXT / MD）</h2>
-    <form action="/documents/upload" method="post" enctype="multipart/form-data">
+    <form action="/documents/upload" method="post" enctype="multipart/form-data" data-loading="取り込み中…">
       <div class="rq-field rq-mb-2">
         <label class="rq-label" for="doc-file">ファイル *</label>
         <input class="rq-file-input" id="doc-file" type="file" name="file" accept=".pdf,.xlsx,.txt,.md,.markdown,.csv" required>
@@ -146,6 +140,7 @@
   <% if @documents.empty? %>
     <p class="rq-text-muted" style="margin: 0;">登録された資料・メモはまだありません。</p>
   <% else %>
+    <p class="rq-text-xs rq-text-muted rq-mb-2" style="margin-top: 0;">全 <%= format_number(@total_count) %> 件（<%= @page %> / <%= @total_pages %> ページ）</p>
     <div class="dads-table rq-table-scroll" data-size="dense" data-row-stripe data-row-hover-highlight>
       <table class="dads-table__table" data-cell-border="bottom">
         <thead>
@@ -193,5 +188,6 @@
         </tbody>
       </table>
     </div>
+    <%= pagination_nav("/documents", @filters, @page, @total_pages) %>
   <% end %>
 </div>

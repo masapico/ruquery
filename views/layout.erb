@@ -19,8 +19,10 @@
   <script src="/vendor/chart.umd.min.js" defer></script>
   <script src="/miru/vendor/chartjs/hammer.min.js" defer></script>
   <script src="/vendor/chartjs-plugin-zoom.min.js" defer></script>
+  <script src="/js/app.js" defer></script>
 </head>
 <body>
+  <% take_flash! %>
   <header class="rq-header">
     <div class="rq-container rq-header__inner">
       <a class="rq-brand" href="/">
@@ -31,34 +33,50 @@
       </a>
 
       <nav class="rq-nav" aria-label="メインナビゲーション">
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/') %>" <%= 'aria-current="page"' if nav_active?('/') %> href="/">ダッシュボード</a>
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/topics') %>" <%= 'aria-current="page"' if nav_active?('/topics') %> href="/topics">プロジェクト</a>
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/tasks') %>" <%= 'aria-current="page"' if nav_active?('/tasks') %> href="/tasks">タスク</a>
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/documents') %>" <%= 'aria-current="page"' if nav_active?('/documents') %> href="/documents">資料・メモ</a>
-        <% data_active = nav_active?('/records') || nav_active?('/snapshots') || nav_active?('/imports') || nav_active?('/explorer') || nav_active?('/logs') %>
-        <details class="rq-nav-dropdown">
+        <% RuQueryApp::NAV_PRIMARY.each do |path, label| %>
+          <% active = nav_active?(path) %>
+          <a class="rq-nav__link <%= 'is-active' if active %>" <%= 'aria-current="page"' if active %> href="<%= path %>"><%= label %></a>
+        <% end %>
+        <% data_active = RuQueryApp::NAV_DATA.any? { |path, _| nav_active?(path) } %>
+        <details class="rq-nav-dropdown" data-rq-dropdown>
           <summary class="rq-nav__link <%= 'is-active' if data_active %>">データ ▾</summary>
           <div class="rq-nav-dropdown__menu">
-            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/explorer') %>" href="/explorer">時系列エクスプローラー</a>
-            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索・出力</a>
-            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/logs') %>" href="/logs">ログ解析</a>
-            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">分析スナップショット</a>
-            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">データ取り込み</a>
+            <% RuQueryApp::NAV_DATA.each do |path, label| %>
+              <% active = nav_active?(path) %>
+              <a class="rq-nav-dropdown__item <%= 'is-active' if active %>" <%= 'aria-current="page"' if active %> href="<%= path %>"><%= label %></a>
+            <% end %>
           </div>
         </details>
         <a class="dads-button" data-type="outline" data-size="sm" href="/miru/" style="margin-left: 4px;">Miru</a>
       </nav>
 
       <form class="rq-header-search" action="/search" method="get" role="search">
-        <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q"
+        <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q" id="rq-global-search"
                value="<%= h(params[:q]) if request.path_info == '/search' %>"
-               placeholder="横断検索（資料・グラフ・データ）" aria-label="横断検索">
+               placeholder="横断検索（資料・グラフ・データ）" aria-label="横断検索" aria-keyshortcuts="/">
+        <kbd class="rq-kbd rq-header-search__kbd" title="/ キーで検索欄へ移動" aria-hidden="true">/</kbd>
         <button class="dads-button" data-type="outline" data-size="sm" type="submit">検索</button>
       </form>
     </div>
   </header>
 
   <main class="rq-container rq-main">
+    <% if @flash_notice || @flash_alert %>
+      <div class="rq-flash-area">
+        <% if @flash_notice %>
+          <div class="dads-notification-banner rq-banner rq-flash" data-style="color-chip" data-type="success" role="status" data-autohide="6000">
+            <span class="rq-flash__text"><%= h(@flash_notice) %></span>
+            <button type="button" class="rq-flash__close" aria-label="通知を閉じる" data-rq-dismiss>×</button>
+          </div>
+        <% end %>
+        <% if @flash_alert %>
+          <div class="dads-notification-banner rq-banner rq-flash" data-style="color-chip" data-type="error" role="alert">
+            <span class="rq-flash__text"><%= h(@flash_alert) %></span>
+            <button type="button" class="rq-flash__close" aria-label="通知を閉じる" data-rq-dismiss>×</button>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
     <%= yield %>
   </main>
 </body>

@@ -88,14 +88,18 @@ module Services
       end
 
       # 横断検索を実行し、結果配列と種別ごとのヒット件数を返す
-      def search(query, types: nil, limit: 60)
+      def search(query, types: nil, limit: 60, offset: 0)
         terms = tokenize_query(query)
         return { results: [], counts: {}, terms: [] } if terms.empty?
 
         selected_types = normalize_types(types)
         use_fts = terms.all? { |t| t.length >= 3 }
 
-        rows = use_fts ? search_with_fts5(terms, selected_types, limit) : search_with_like(terms, selected_types, limit)
+        rows = if use_fts
+                 search_with_fts5(terms, selected_types, limit, offset)
+               else
+                 search_with_like(terms, selected_types, limit, offset)
+               end
         counts = count_by_type(terms, use_fts)
 
         results = rows.map do |row|
@@ -198,7 +202,7 @@ module Services
         terms.map { |t| %("#{t.gsub('"', '""')}") }.join(" ")
       end
 
-      def search_with_fts5(terms, selected_types, limit)
+      def search_with_fts5(terms, selected_types, limit, offset = 0)
         placeholders = selected_types.map { "?" }.join(", ")
         sql = ActiveRecord::Base.sanitize_sql_array([
           <<~SQL,
@@ -208,15 +212,17 @@ module Services
               AND item_type IN (#{placeholders})
             ORDER BY bm25(search_entries, 5.0, 2.0, 1.0, 3.0), reference_date DESC
             LIMIT ?
+            OFFSET ?
           SQL
           fts5_match_expr(terms),
           *selected_types,
-          limit.to_i
+          limit.to_i,
+          [offset.to_i, 0].max
         ])
         ActiveRecord::Base.connection.select_all(sql).to_a
       end
 
-      def search_with_like(terms, selected_types, limit)
+      def search_with_like(terms, selected_types, limit, offset = 0)
         placeholders = selected_types.map { "?" }.join(", ")
         like_clauses = terms.map { "(title || ' ' || subtitle || ' ' || body || ' ' || tags) LIKE ?" }
         like_params = terms.map { |t| "%#{ActiveRecord::Base.sanitize_sql_like(t)}%" }
@@ -229,10 +235,12 @@ module Services
               AND item_type IN (#{placeholders})
             ORDER BY reference_date DESC, item_id DESC
             LIMIT ?
+            OFFSET ?
           SQL
           *like_params,
           *selected_types,
-          limit.to_i
+          limit.to_i,
+          [offset.to_i, 0].max
         ])
         ActiveRecord::Base.connection.select_all(sql).to_a
       end

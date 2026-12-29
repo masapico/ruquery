@@ -8,12 +8,6 @@
   </div>
 </div>
 
-<% if @flash_notice %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
-<% end %>
-<% if @flash_alert %>
-  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
-<% end %>
 
 <div class="rq-card">
   <form action="/snapshots" method="get">

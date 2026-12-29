@@ -21,8 +21,6 @@ class RuQueryApp < Sinatra::Base
                              .limit(100)
     @all_tags = MiruSnapshot.all_tags
     @datasets = Metric.datasets
-    @flash_notice = session.delete(:flash_notice)
-    @flash_alert = session.delete(:flash_alert)
 
     erb :"snapshots/index"
   end

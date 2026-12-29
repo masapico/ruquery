@@ -1,0 +1,18 @@
+<%# バックグラウンド取り込み中のバッチ一覧（public/js/app.js が /api/imports/:id/status をポーリングして更新） %>
+<% if batches.any? %>
+  <div class="rq-card rq-import-progress" aria-live="polite">
+    <h2 class="rq-card__title">取り込み中のファイル</h2>
+    <% batches.each do |batch| %>
+      <div class="rq-import-progress__item" data-import-watch="<%= batch.id %>">
+        <div class="rq-between">
+          <div><strong><%= h(batch.file_name) %></strong> <span class="rq-text-xs rq-text-muted">Batch #<%= batch.id %></span></div>
+          <span class="rq-text-xs rq-text-muted" data-import-percent></span>
+        </div>
+        <div class="rq-progress" role="progressbar" aria-label="<%= h(batch.file_name) %> の取り込み進捗" aria-valuemin="0" aria-valuemax="100">
+          <div class="rq-progress__bar is-indeterminate" data-import-bar></div>
+        </div>
+        <p class="rq-text-xs rq-text-muted rq-import-progress__message" data-import-message>処理中…</p>
+      </div>
+    <% end %>
+  </div>
+<% end %>
