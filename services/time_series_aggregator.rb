@@ -17,10 +17,10 @@ module Services
   class TimeSeriesAggregator
     GRANULARITIES = %w[day week month].freeze
 
-    # カテゴリ積み上げ時に順番に割り当てるカラーパレット（先頭をルビーレッドに統一）
+    # カテゴリ積み上げ時に順番に割り当てるカラーパレット（移動平均線・前年同期線と被らない色相）
     PALETTE = [
-      "#c02832", "#e06c75", "#d97706", "#4b5563",
-      "#8b2635", "#2563eb", "#059669", "#7c3aed"
+      "#c02832", "#2563eb", "#059669", "#d97706",
+      "#7c3aed", "#0891b2", "#db2777", "#65a30d"
     ].freeze
 
     def initialize(relation, granularity: "day", preset: "90d", from: nil, to: nil,
@@ -66,9 +66,9 @@ module Services
           type: "line",
           label: "移動平均 (#{window}期間)",
           data: compute_moving_average(total_series, window),
-          borderColor: "#ff9f43",
-          backgroundColor: "#ff9f43",
-          borderWidth: 2,
+          borderColor: "#111827",
+          backgroundColor: "#111827",
+          borderWidth: 2.5,
           borderDash: [6, 4],
           pointRadius: 0,
           tension: 0.25,
@@ -227,9 +227,10 @@ module Services
         type: "line",
         label: "前年同期",
         data: buckets.map { |b| shifted_totals[b[:key]].round(2) },
-        borderColor: "#7a7a7a",
-        backgroundColor: "#7a7a7a",
+        borderColor: "#64748b",
+        backgroundColor: "#64748b",
         borderWidth: 2,
+        borderDash: [2, 3],
         pointRadius: 1,
         tension: 0.2,
         order: 1
