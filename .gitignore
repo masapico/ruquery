@@ -8,6 +8,9 @@ db/uploads/
 .bundle/
 vendor/bundle/
 
+# Packaging output
+dist/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

@@ -85,6 +85,16 @@ namespace :search do
   end
 end
 
+desc "閉域環境持ち込み用 ZIP パッケージを dist/ に作成（RUBY_DIR=パス で Ruby 同梱可）"
+task :package do
+  script = File.join(RuQuery::ROOT, "bin", "package.ps1")
+  cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script]
+  cmd += ["-RubyDir", ENV["RUBY_DIR"]] if ENV["RUBY_DIR"] && !ENV["RUBY_DIR"].empty?
+  cmd += ["-OutputDir", ENV["OUTPUT_DIR"]] if ENV["OUTPUT_DIR"] && !ENV["OUTPUT_DIR"].empty?
+  cmd += ["-NoZip"] if ENV["NO_ZIP"] == "1"
+  sh(*cmd)
+end
+
 # `bundle exec rake test`（または `bundle exec rake`）で test/**/*_test.rb を一括実行
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
