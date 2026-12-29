@@ -210,18 +210,23 @@ mark {
 }
 
 .rq-header-search {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
   flex: none;
 }
 
+.rq-header-search__field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .rq-header-search__input {
   width: 220px;
   height: 2.25rem !important;
   font-size: 0.85rem !important;
-  padding: 4px 28px 4px 10px !important;
+  padding: 4px 34px 4px 10px !important;
 }
 
 .rq-main {
@@ -791,10 +796,16 @@ mark {
 
 .rq-header-search__kbd {
   position: absolute;
-  right: 64px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.rq-header-search__input:focus + .rq-header-search__kbd,
+.rq-header-search__input:not(:placeholder-shown) + .rq-header-search__kbd {
+  opacity: 0;
 }
 
 /* ---------- エラーページ（A-5） ---------- */

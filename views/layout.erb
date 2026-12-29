@@ -51,10 +51,12 @@
       </nav>
 
       <form class="rq-header-search" action="/search" method="get" role="search">
-        <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q" id="rq-global-search"
-               value="<%= h(params[:q]) if request.path_info == '/search' %>"
-               placeholder="横断検索（資料・グラフ・データ）" aria-label="横断検索" aria-keyshortcuts="/">
-        <kbd class="rq-kbd rq-header-search__kbd" title="/ キーで検索欄へ移動" aria-hidden="true">/</kbd>
+        <span class="rq-header-search__field">
+          <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q" id="rq-global-search"
+                 value="<%= h(params[:q]) if request.path_info == '/search' %>"
+                 placeholder="横断検索（資料・グラフ・データ）" aria-label="横断検索" aria-keyshortcuts="/">
+          <kbd class="rq-kbd rq-header-search__kbd" title="/ キーで検索欄へ移動" aria-hidden="true">/</kbd>
+        </span>
         <button class="dads-button" data-type="outline" data-size="sm" type="submit">検索</button>
       </form>
     </div>
