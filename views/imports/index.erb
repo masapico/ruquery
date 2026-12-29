@@ -1,0 +1,127 @@
+<div class="level">
+  <div class="level-left">
+    <div>
+      <h1 class="title is-3">データ取り込み</h1>
+      <p class="subtitle is-6">CSV（UTF-8 / Shift_JIS 自動判定）および Excel（.xlsx）を取り込み、バッチ単位で管理します。</p>
+    </div>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="notification is-success is-light"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="notification is-danger is-light"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="box">
+  <h2 class="title is-5">ファイルアップロード</h2>
+  <form action="/imports" method="post" enctype="multipart/form-data">
+    <div class="columns is-multiline">
+      <div class="column is-4">
+        <div class="field">
+          <label class="label">取り込み形式（Importer）</label>
+          <div class="control">
+            <div class="select is-fullwidth">
+              <select name="source_type">
+                <% @importers.each do |imp| %>
+                  <option value="<%= h(imp[:key]) %>"><%= h(imp[:label]) %></option>
+                <% end %>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="column is-4">
+        <div class="field">
+          <label class="label">データ種別名（任意・未指定時はファイル名等）</label>
+          <div class="control">
+            <input class="input" type="text" name="dataset_name" placeholder="例: 売上実績 / 工数 / 問い合わせ">
+          </div>
+        </div>
+      </div>
+
+      <div class="column is-4">
+        <div class="field">
+          <label class="label">ファイル（.csv / .xlsx）</label>
+          <div class="control">
+            <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="level">
+      <div class="level-left">
+        <label class="checkbox">
+          <input type="checkbox" name="allow_duplicate" value="1">
+          同一ファイル（SHA256 一致）の再取り込みを許可する
+        </label>
+      </div>
+      <div class="level-right">
+        <button class="button is-primary" type="submit">取り込みを実行</button>
+      </div>
+    </div>
+  </form>
+
+  <p class="help mt-3">
+    対応ヘッダ例：<code>日付</code>（<code>recorded_on</code>）, <code>部署</code>（<code>category</code>）,
+    <code>細分類</code>（<code>sub_category</code>）, <code>項目名</code>（<code>title</code>）,
+    <code>金額</code>/<code>件数</code>（<code>amount</code>）。その他の列は <code>metadata</code>（JSON）に自動保存されます。
+  </p>
+</div>
+
+<div class="box">
+  <h2 class="title is-5">取り込み履歴</h2>
+  <% if @batches.empty? %>
+    <p class="has-text-grey">まだ取り込み履歴がありません。上のフォームから CSV / Excel をアップロードするか、<code>bundle exec rake db:seed</code> でサンプルデータを投入してください。</p>
+  <% else %>
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-hoverable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>取り込み日時</th>
+            <th>ファイル名</th>
+            <th>形式</th>
+            <th class="has-text-right">件数</th>
+            <th>状態</th>
+            <th>ハッシュ (SHA256)</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @batches.each do |batch| %>
+            <tr>
+              <td>#<%= batch.id %></td>
+              <td><%= batch.imported_at&.strftime("%Y-%m-%d %H:%M") %></td>
+              <td><strong><%= h(batch.file_name) %></strong></td>
+              <td><code><%= h(batch.source_type) %></code></td>
+              <td class="has-text-right"><%= format_number(batch.record_count) %></td>
+              <td>
+                <% if batch.success? %>
+                  <span class="tag is-success is-light">success</span>
+                <% else %>
+                  <span class="tag is-danger is-light" title="<%= h(batch.error_message) %>">failed</span>
+                <% end %>
+              </td>
+              <td><code title="<%= h(batch.file_hash) %>"><%= h(batch.file_hash[0, 10]) %>…</code></td>
+              <td>
+                <form action="/imports/<%= batch.id %>/delete" method="post"
+                      onsubmit="return confirm('Batch #<%= batch.id %>（<%= h(batch.file_name) %>）と紐づくレコードを削除しますか？');">
+                  <button class="button is-small is-danger is-outlined" type="submit">削除（ロールバック）</button>
+                </form>
+              </td>
+            </tr>
+            <% if batch.failed? && batch.error_message.present? %>
+              <tr>
+                <td colspan="8" class="has-text-danger is-size-7">エラー詳細: <%= h(batch.error_message) %></td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>
