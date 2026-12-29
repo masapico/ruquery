@@ -110,18 +110,21 @@ class Document < ActiveRecord::Base
     end
   end
 
+  # 検索インデックス（FTS5）向けのテキストを返す。
+  # PDF はリフロー整形後のテキストを使うことで、改行をまたいだ語句も検索にヒットする。
+  def searchable_body_text
+    return body_text.to_s unless doc_type == "pdf"
+
+    parsed_pages(compact: true).map { |pg| pg[:text] }.join("\n\n")
+  end
+
   private
 
   def format_page_text(text, compact:)
     normalized = text.to_s.gsub("\r\n", "\n")
     return normalized.strip unless compact
 
-    normalized
-      .lines
-      .map { |line| line.sub(/\A[ \t]+/, "").rstrip }
-      .join("\n")
-      .gsub(/\n{3,}/, "\n\n")
-      .strip
+    Services::PdfTextReflower.reflow(normalized)
   end
 
   def sync_search_index

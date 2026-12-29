@@ -108,7 +108,7 @@ module Services
             item_id: record.id,
             title: record.title.to_s,
             subtitle: [record.doc_type.upcase, record.file_path.presence].compact.join(" / "),
-            body: record.body_text.to_s,
+            body: record.searchable_body_text,
             tags: record.tags.to_s,
             reference_date: record.reference_date&.iso8601.to_s
           }

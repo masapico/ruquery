@@ -187,7 +187,9 @@ class DocumentsAndSearchTest < Minitest::Test
 
       --- Page 2 ---
           第2章 生成AIの調達基準
-          プロンプト管理とガバナンスについて記載。
+          プロンプト管理とガバナンスの対応
+
+          事項について記載。
     TEXT
 
     doc = Document.create!(
@@ -200,12 +202,17 @@ class DocumentsAndSearchTest < Minitest::Test
     assert_equal 2, compact_pages.size
     assert_equal 1, compact_pages[0][:number]
     assert_equal "表紙タイトル\n\n令和8年 ガイドライン", compact_pages[0][:text]
+    assert_includes compact_pages[1][:text], "対応事項について記載。"
 
-    get "/documents/#{doc.id}", q: "ガバナンス"
+    # 改行をまたいだ語句（「対応事項」）も FTS5 横断検索でヒットすること
+    fts_res = Services::SearchIndex.search("対応事項")
+    assert_equal 1, fts_res[:counts]["Document"]
+
+    get "/documents/#{doc.id}", q: "対応事項"
     assert last_response.ok?
     pane = last_response.body[/<div id="doc-pane-text".*?<\/div>\s*<details/m]
     assert_includes pane, "Page 2"
-    assert_includes pane, "<mark>ガバナンス</mark>"
+    assert_includes pane, "<mark>対応事項</mark>"
     refute_includes pane, "表紙タイトル"
   end
 end

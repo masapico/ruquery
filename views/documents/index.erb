@@ -177,7 +177,8 @@
                 </div>
               </td>
               <td class="rq-text-xs rq-text-muted">
-                <%= h(doc.body_text.to_s.gsub(/\s+/, " ").strip.slice(0, 90)) %><%= "…" if doc.body_text.to_s.length > 90 %>
+                <% excerpt_src = doc.searchable_body_text.gsub(/\s+/, " ").strip %>
+                <%= h(excerpt_src.slice(0, 90)) %><%= "…" if excerpt_src.length > 90 %>
               </td>
               <td class="rq-text-right rq-nowrap">
                 <div class="rq-actions" style="justify-content: flex-end;">
