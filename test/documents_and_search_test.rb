@@ -163,11 +163,16 @@ class DocumentsAndSearchTest < Minitest::Test
       assert last_response.ok?
       assert_includes last_response.body.force_encoding(Encoding::UTF_8), "日本語の本文テキスト"
 
-      # 削除時に保管ファイルもクリーンアップされること
+      # 削除時に保管ファイルと空になった ImportBatch もクリーンアップされ、再取り込みできること
       stored_path = doc.stored_file_full_path
       assert File.exist?(stored_path)
       doc.destroy!
       refute File.exist?(stored_path)
+
+      reimporter = Importers::DocumentImporter.new(f.path, file_name: ascii_8bit_name)
+      reimporter.run!
+      assert reimporter.created_document.persisted?
+      reimporter.created_document.destroy!
     end
   end
 

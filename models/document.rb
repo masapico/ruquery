@@ -20,6 +20,7 @@ class Document < ActiveRecord::Base
   after_commit :sync_search_index, on: %i[create update]
   after_commit :remove_from_search_index, on: :destroy
   after_commit :delete_stored_file, on: :destroy
+  after_commit :cleanup_empty_import_batch, on: :destroy
 
   scope :recent, -> { order(Arel.sql("COALESCE(reference_date, DATE(created_at)) DESC"), id: :desc) }
   scope :by_type, ->(t) { t.present? ? where(doc_type: t) : all }
@@ -134,5 +135,16 @@ class Document < ActiveRecord::Base
   def delete_stored_file
     path = stored_file_full_path
     FileUtils.rm_f(path) if path
+  end
+
+  # 資料削除後に子レコードが空になった ImportBatch を片付け、同一ファイルの再取り込みを可能にする
+  def cleanup_empty_import_batch
+    return if import_batch_id.blank?
+
+    batch = ImportBatch.find_by(id: import_batch_id)
+    return unless batch
+    return if batch.documents.exists? || batch.metrics.exists?
+
+    batch.destroy
   end
 end
