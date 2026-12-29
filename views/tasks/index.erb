@@ -1,0 +1,200 @@
+<div class="rq-page-header">
+  <div>
+    <h1 class="rq-page-header__title">タスク</h1>
+    <p class="rq-page-header__sub">思いついたら Inbox へ収集し、Next / Waiting / Done で管理。紐づいたプロジェクト・資料・グラフへ 1 クリックで移動できます。</p>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="rq-card">
+  <h2 class="rq-card__title">クイック収集</h2>
+  <form action="/tasks" method="post">
+    <div class="rq-form-row">
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="task-title">タスク名 *</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="task-title" type="text" name="title" placeholder="例: ガイドライン Page 29 の約款要件を法務へ確認" required>
+      </div>
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="task-status">ステータス</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="task-status" name="status">
+              <option value="inbox" <%= "selected" if @status == "inbox" %>>Inbox</option>
+              <option value="next" <%= "selected" if @status == "next" %>>Next</option>
+              <option value="waiting" <%= "selected" if @status == "waiting" %>>Waiting</option>
+              <option value="someday" <%= "selected" if @status == "someday" %>>Someday</option>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="task-topic">プロジェクト（任意）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="task-topic" name="topic_id">
+              <option value="">（なし）</option>
+              <% @topics.each do |tp| %>
+                <option value="<%= tp.id %>" <%= "selected" if @topic_id.to_i == tp.id %>><%= h(tp.title) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="task-ctx">コンテキスト</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="task-ctx" type="text" name="context" placeholder="@確認 など">
+      </div>
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="task-due">期限</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="task-due" type="date" name="due_on">
+      </div>
+      <div class="rq-field">
+        <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">追加</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="rq-between rq-mb-3">
+  <div class="rq-tabs" role="tablist" style="margin-bottom: 0; flex: 1 1 auto;">
+    <% %w[next inbox waiting someday done].each do |st| %>
+      <a class="rq-tabs__tab <%= 'is-active' if @status == st %>"
+         href="/tasks<%= query_suffix(status: st, topic_id: @topic_id, context: @context) %>">
+        <%= Task::STATUS_LABELS[st] %> (<%= @counts[st].to_i %>)
+      </a>
+    <% end %>
+  </div>
+</div>
+
+<div class="rq-card rq-card--tight">
+  <form action="/tasks" method="get">
+    <input type="hidden" name="status" value="<%= h(@status) %>">
+    <div class="rq-form-row">
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="f-task-topic">プロジェクトで絞込</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="f-task-topic" name="topic_id">
+              <option value="">すべて</option>
+              <% @topics.each do |tp| %>
+                <option value="<%= tp.id %>" <%= "selected" if @topic_id.to_i == tp.id %>><%= h(tp.title) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="f-task-ctx">コンテキスト</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="f-task-ctx" name="context">
+              <option value="">すべて</option>
+              <% @all_contexts.each do |ctx| %>
+                <option value="<%= h(ctx) %>" <%= "selected" if @context == ctx %>><%= h(ctx) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+      <div class="rq-field">
+        <button class="dads-button" data-type="outline" data-size="sm" type="submit">絞り込み</button>
+      </div>
+      <% if @topic_id || @context %>
+        <div class="rq-field">
+          <a class="rq-text-xs" href="/tasks?status=<%= h(@status) %>">リセット</a>
+        </div>
+      <% end %>
+    </div>
+  </form>
+</div>
+
+<div class="rq-card">
+  <% if @tasks.empty? %>
+    <p class="rq-text-muted" style="margin: 0;">このステータスにタスクはありません。</p>
+  <% else %>
+    <div class="dads-table rq-table-scroll rq-table-compact" data-size="dense" data-row-stripe data-row-hover-highlight>
+      <table class="dads-table__table" data-cell-border="bottom">
+        <thead>
+          <tr>
+            <th class="dads-table__col-header">タスク・関連リンク</th>
+            <th class="dads-table__col-header rq-col-shrink">コンテキスト</th>
+            <th class="dads-table__col-header rq-col-shrink">期限</th>
+            <th class="dads-table__col-header rq-col-shrink rq-text-right">ステータス操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @tasks.each do |tk| %>
+            <tr <%= 'style="background: var(--color-primitive-yellow-50);"' if @highlight_id == tk.id %>>
+              <td>
+                <div><strong><%= h(tk.title) %></strong></div>
+                <% if tk.note.present? %>
+                  <div class="rq-text-xs rq-text-muted"><%= h(tk.note) %></div>
+                <% end %>
+                <div class="rq-chips rq-mt-2">
+                  <% if tk.topic %>
+                    <a class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue" href="/topics/<%= tk.topic.id %>">📁 <%= h(tk.topic.title) %></a>
+                  <% end %>
+                  <% if tk.document %>
+                    <a class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="gray" href="/documents/<%= tk.document.id %>">📄 <%= h(tk.document.title) %></a>
+                  <% end %>
+                  <% if tk.miru_snapshot %>
+                    <a class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="gray" href="/miru/?snapshot_id=<%= tk.miru_snapshot.id %>">📊 <%= h(tk.miru_snapshot.title) %></a>
+                  <% end %>
+                </div>
+              </td>
+              <td class="rq-col-shrink">
+                <% if tk.context.present? %>
+                  <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="gray"><%= h(tk.context) %></span>
+                <% end %>
+              </td>
+              <td class="rq-col-shrink rq-mono <%= 'rq-text-negative' if tk.overdue? %>">
+                <%= tk.due_on&.iso8601 || "-" %>
+              </td>
+              <td class="rq-col-shrink rq-text-right">
+                <div class="rq-actions" style="justify-content: flex-end; gap: 6px;">
+                  <% unless tk.status == "next" %>
+                    <form action="/tasks/<%= tk.id %>/status" method="post" style="display: inline;">
+                      <input type="hidden" name="status" value="next">
+                      <input type="hidden" name="from_status" value="<%= h(@status) %>">
+                      <button class="dads-button rq-btn-xs" data-type="outline" data-size="sm" type="submit">Next</button>
+                    </form>
+                  <% end %>
+                  <% unless tk.status == "waiting" || tk.done? %>
+                    <form action="/tasks/<%= tk.id %>/status" method="post" style="display: inline;">
+                      <input type="hidden" name="status" value="waiting">
+                      <input type="hidden" name="from_status" value="<%= h(@status) %>">
+                      <button class="dads-button rq-btn-xs" data-type="outline" data-size="sm" type="submit">Waiting</button>
+                    </form>
+                  <% end %>
+                  <% unless tk.done? %>
+                    <form action="/tasks/<%= tk.id %>/status" method="post" style="display: inline;">
+                      <input type="hidden" name="status" value="done">
+                      <input type="hidden" name="from_status" value="<%= h(@status) %>">
+                      <button class="dads-button rq-btn-xs" data-type="solid-fill" data-size="sm" type="submit">完了</button>
+                    </form>
+                  <% end %>
+                  <a class="dads-button rq-btn-xs" data-type="outline" data-size="sm"
+                     href="/tasks/<%= tk.id %>/edit?return_to=<%= URI.encode_www_form_component("/tasks?status=#{@status}") %>">編集</a>
+                  <form action="/tasks/<%= tk.id %>/delete" method="post" style="display: inline;" onsubmit="return confirm('このタスクを削除しますか？');">
+                    <input type="hidden" name="return_to" value="/tasks?status=<%= h(@status) %>">
+                    <button class="dads-button rq-btn-xs rq-button--danger" data-type="text" data-size="sm" type="submit">削除</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

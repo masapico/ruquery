@@ -1,0 +1,77 @@
+<div class="rq-page-header">
+  <div>
+    <h1 class="rq-page-header__title">プロジェクト</h1>
+    <p class="rq-page-header__sub">案件・テーマ単位でタスク・Miru グラフ・根拠資料・データバッチを 1 ページに見通せます。</p>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="rq-card">
+  <h2 class="rq-card__title">新しいプロジェクトを作成</h2>
+  <form action="/topics" method="post">
+    <div class="rq-form-row">
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="topic-title">プロジェクト名 *</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="topic-title" type="text" name="title" placeholder="例: 2026年Q4 売上分析・施策振り返り" required>
+      </div>
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="topic-summary">概要・ゴール（任意）</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="topic-summary" type="text" name="summary" placeholder="この案件で明らかにしたいことや完了条件など">
+      </div>
+      <div class="rq-field">
+        <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">作成</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="rq-tabs" role="tablist">
+  <a class="rq-tabs__tab <%= 'is-active' if @status_filter == 'active' %>" href="/topics">進行中 (<%= @active_count %>)</a>
+  <a class="rq-tabs__tab <%= 'is-active' if @status_filter == 'archived' %>" href="/topics?status=archived">アーカイブ (<%= @archived_count %>)</a>
+</div>
+
+<% if @topics.empty? %>
+  <div class="rq-card rq-text-muted">
+    該当するプロジェクトはまだありません。上のフォームから作成してください。
+  </div>
+<% else %>
+  <div class="rq-grid-2">
+    <% @topics.each do |topic| %>
+      <% open_task_count = topic.tasks.open_tasks.count %>
+      <% snap_count = topic.topic_items.where(item_type: "MiruSnapshot").count %>
+      <% doc_count = topic.topic_items.where(item_type: "Document").count %>
+      <div class="rq-card" style="display: flex; flex-direction: column; margin-bottom: 0;">
+        <div class="rq-between rq-mb-2">
+          <h2 class="rq-card__title" style="margin: 0;">
+            <a href="/topics/<%= topic.id %>"><%= h(topic.title) %></a>
+          </h2>
+          <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= topic.active? ? 'blue' : 'gray' %>">
+            <%= topic.active? ? "進行中" : "アーカイブ" %>
+          </span>
+        </div>
+
+        <% if topic.summary.present? %>
+          <p class="rq-text-sm rq-text-muted rq-mb-3" style="margin-top: 0;">
+            <%= h(topic.summary.gsub(/\s+/, " ").slice(0, 110)) %><%= "…" if topic.summary.length > 110 %>
+          </p>
+        <% end %>
+
+        <div class="rq-chips rq-mb-3">
+          <span class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="<%= open_task_count.positive? ? 'blue' : 'gray' %>">未完了タスク: <%= open_task_count %></span>
+          <span class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="gray">グラフ: <%= snap_count %></span>
+          <span class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="gray">資料: <%= doc_count %></span>
+        </div>
+
+        <div class="rq-actions" style="margin-top: auto;">
+          <a class="dads-button" data-type="solid-fill" data-size="sm" href="/topics/<%= topic.id %>">プロジェクトを開く</a>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

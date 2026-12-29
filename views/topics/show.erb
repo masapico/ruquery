@@ -1,0 +1,343 @@
+<div class="rq-page-header">
+  <div>
+    <p class="rq-text-xs rq-mb-2" style="margin-top: 0;"><a href="/topics">← プロジェクト一覧へ戻る</a></p>
+    <h1 class="rq-page-header__title" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= @topic.active? ? 'blue' : 'gray' %>">
+        <%= @topic.active? ? "進行中" : "アーカイブ" %>
+      </span>
+      <span><%= h(@topic.title) %></span>
+    </h1>
+  </div>
+  <div class="rq-actions">
+    <form action="/topics/<%= @topic.id %>/update" method="post" style="display: inline;">
+      <input type="hidden" name="title" value="<%= h(@topic.title) %>">
+      <input type="hidden" name="summary" value="<%= h(@topic.summary) %>">
+      <input type="hidden" name="status" value="<%= @topic.active? ? 'archived' : 'active' %>">
+      <button class="dads-button" data-type="outline" data-size="sm" type="submit">
+        <%= @topic.active? ? "アーカイブする" : "進行中に戻す" %>
+      </button>
+    </form>
+    <form action="/topics/<%= @topic.id %>/delete" method="post" style="display: inline;" onsubmit="return confirm('このプロジェクトを削除しますか？（紐づくタスクは未所属として残ります）');">
+      <button class="dads-button rq-button--danger" data-type="outline" data-size="sm" type="submit">削除</button>
+    </form>
+  </div>
+</div>
+
+<% if @flash_notice %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<% if @topic.summary.present? %>
+  <div class="rq-card rq-card--tight">
+    <div class="rq-doc-body"><%= h(@topic.summary) %></div>
+  </div>
+<% end %>
+
+<!-- 1. タスク（次アクション） -->
+<div class="rq-card">
+  <div class="rq-between rq-mb-2">
+    <h2 class="rq-card__title" style="margin: 0;">タスク（未完了 <%= @open_tasks.size %> 件）</h2>
+    <div class="rq-actions">
+      <div class="rq-btn-group" aria-label="タスク並び替え">
+        <a class="dads-button" data-type="<%= @task_sort == 'manual' ? 'solid-fill' : 'outline' %>" data-size="sm" href="/topics/<%= @topic.id %>?task_sort=manual">手動順</a>
+        <a class="dads-button" data-type="<%= @task_sort == 'due' ? 'solid-fill' : 'outline' %>" data-size="sm" href="/topics/<%= @topic.id %>?task_sort=due">期限順</a>
+        <a class="dads-button" data-type="<%= @task_sort == 'status' ? 'solid-fill' : 'outline' %>" data-size="sm" href="/topics/<%= @topic.id %>?task_sort=status">状態順</a>
+      </div>
+      <a class="rq-text-xs" href="/tasks?topic_id=<%= @topic.id %>">GTD 画面で開く →</a>
+    </div>
+  </div>
+
+  <form action="/tasks" method="post" class="rq-mb-3">
+    <input type="hidden" name="topic_id" value="<%= @topic.id %>">
+    <input type="hidden" name="return_to" value="/topics/<%= @topic.id %>?task_sort=<%= h(@task_sort) %>">
+    <div class="rq-form-row">
+      <div class="rq-field rq-field--grow">
+        <input class="dads-input-text__input rq-input-full" data-size="sm" type="text" name="title" placeholder="このプロジェクトの次アクションを 1 行で追加..." required>
+      </div>
+      <div class="rq-field rq-field--sm">
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" name="status">
+              <option value="next">Next</option>
+              <option value="inbox">Inbox</option>
+              <option value="waiting">Waiting</option>
+              <option value="someday">Someday</option>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+      <div class="rq-field rq-field--sm">
+        <input class="dads-input-text__input rq-input-full" data-size="sm" type="date" name="due_on">
+      </div>
+      <div class="rq-field">
+        <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">タスク追加</button>
+      </div>
+    </div>
+  </form>
+
+  <% if @open_tasks.empty? %>
+    <p class="rq-text-muted rq-text-sm" style="margin: 0;">未完了タスクはありません。</p>
+  <% else %>
+    <div class="dads-table rq-table-scroll rq-table-compact" data-size="dense" data-row-stripe data-row-hover-highlight>
+      <table class="dads-table__table" data-cell-border="bottom">
+        <thead>
+          <tr>
+            <% if @task_sort == "manual" %>
+              <th class="dads-table__col-header rq-col-shrink">順序</th>
+            <% end %>
+            <th class="dads-table__col-header rq-col-shrink">状態</th>
+            <th class="dads-table__col-header">タスク</th>
+            <th class="dads-table__col-header rq-col-shrink">期限</th>
+            <th class="dads-table__col-header rq-col-shrink rq-text-right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @open_tasks.each_with_index do |tk, idx| %>
+            <tr>
+              <% if @task_sort == "manual" %>
+                <td class="rq-col-shrink">
+                  <div class="rq-btn-group">
+                    <form action="/tasks/<%= tk.id %>/move" method="post" style="display: inline;">
+                      <input type="hidden" name="direction" value="up">
+                      <input type="hidden" name="return_to" value="/topics/<%= @topic.id %>?task_sort=manual">
+                      <button class="dads-button rq-btn-icon" data-type="outline" data-size="sm" type="submit" title="上へ" <%= "disabled" if idx == 0 %>>↑</button>
+                    </form>
+                    <form action="/tasks/<%= tk.id %>/move" method="post" style="display: inline;">
+                      <input type="hidden" name="direction" value="down">
+                      <input type="hidden" name="return_to" value="/topics/<%= @topic.id %>?task_sort=manual">
+                      <button class="dads-button rq-btn-icon" data-type="outline" data-size="sm" type="submit" title="下へ" <%= "disabled" if idx == @open_tasks.size - 1 %>>↓</button>
+                    </form>
+                  </div>
+                </td>
+              <% end %>
+              <td class="rq-col-shrink"><span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= tk.status == 'next' ? 'blue' : 'gray' %>"><%= h(tk.status) %></span></td>
+              <td>
+                <strong><%= h(tk.title) %></strong>
+                <% if tk.note.present? %>
+                  <div class="rq-text-xs rq-text-muted"><%= h(tk.note) %></div>
+                <% end %>
+                <% if tk.document %>
+                  <div class="rq-text-xs"><a href="/documents/<%= tk.document.id %>">📄 <%= h(tk.document.title) %></a></div>
+                <% end %>
+                <% if tk.miru_snapshot %>
+                  <div class="rq-text-xs"><a href="/miru/?snapshot_id=<%= tk.miru_snapshot.id %>">📊 <%= h(tk.miru_snapshot.title) %></a></div>
+                <% end %>
+              </td>
+              <td class="rq-col-shrink rq-mono <%= 'rq-text-negative' if tk.overdue? %>"><%= tk.due_on&.iso8601 || "-" %></td>
+              <td class="rq-col-shrink rq-text-right">
+                <div class="rq-actions" style="justify-content: flex-end; gap: 6px;">
+                  <a class="dads-button rq-btn-xs" data-type="outline" data-size="sm"
+                     href="/tasks/<%= tk.id %>/edit?return_to=<%= URI.encode_www_form_component("/topics/#{@topic.id}?task_sort=#{@task_sort}") %>">編集</a>
+                  <form action="/tasks/<%= tk.id %>/status" method="post" style="display: inline;">
+                    <input type="hidden" name="status" value="done">
+                    <input type="hidden" name="return_to" value="/topics/<%= @topic.id %>?task_sort=<%= h(@task_sort) %>">
+                    <button class="dads-button rq-btn-xs" data-type="solid-fill" data-size="sm" type="submit">完了</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if @done_tasks.any? %>
+    <details class="rq-details rq-mt-3">
+      <summary class="rq-text-xs rq-text-muted">完了済みタスク（<%= @done_tasks.size %> 件）</summary>
+      <ul class="rq-text-sm rq-text-muted rq-mt-2" style="margin-bottom: 0;">
+        <% @done_tasks.each do |tk| %>
+          <li>
+            <s><%= h(tk.title) %></s>（<%= tk.completed_at&.strftime("%Y-%m-%d") %>）
+            <a class="rq-text-xs" href="/tasks/<%= tk.id %>/edit?return_to=<%= URI.encode_www_form_component("/topics/#{@topic.id}") %>">編集</a>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</div>
+
+<div class="rq-grid-2">
+  <!-- 2. 関連 Miru グラフ（1:n 登録＋検索ピッカー） -->
+  <div class="rq-card" style="margin-bottom: 0;">
+    <div class="rq-between rq-mb-2">
+      <h2 class="rq-card__title" style="margin: 0;">関連 Miru グラフ (<%= @snapshots.size %>)</h2>
+      <a class="rq-text-xs" href="/miru/">+ Miru で新規作成</a>
+    </div>
+    <% if @snapshots.empty? %>
+      <p class="rq-text-muted rq-text-sm">まだグラフが紐づいていません（複数登録できます）。</p>
+    <% else %>
+      <% @snapshots.each do |snap| %>
+        <div class="rq-note-box rq-mb-2">
+          <div class="rq-between">
+            <strong><%= h(snap.title) %></strong>
+            <form action="/topics/<%= @topic.id %>/items/remove" method="post" style="display: inline;">
+              <input type="hidden" name="item_type" value="MiruSnapshot">
+              <input type="hidden" name="item_id" value="<%= snap.id %>">
+              <button class="dads-button rq-button--danger" data-type="text" data-size="sm" type="submit">解除</button>
+            </form>
+          </div>
+          <div class="rq-actions rq-mt-2">
+            <a class="dads-button" data-type="solid-fill" data-size="sm" href="/miru/?snapshot_id=<%= snap.id %>">保存時点</a>
+            <% if snap.live_source? %>
+              <a class="dads-button" data-type="outline" data-size="sm" href="/miru/?snapshot_id=<%= snap.id %>&amp;mode=latest">最新データ</a>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <div class="rq-mt-3" style="padding-top: 10px; border-top: 1px solid var(--rq-border-subtle);">
+      <label class="rq-label" for="topic-snap-search">グラフを検索して追加</label>
+      <div class="rq-actions rq-mt-2">
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="topic-snap-search" type="search"
+               placeholder="タイトル・コメント・タグで検索..." style="flex: 1 1 180px;">
+        <button class="dads-button" data-type="outline" data-size="sm" type="button" id="topic-snap-search-btn">検索</button>
+      </div>
+      <div id="topic-snap-results" class="rq-mt-2"></div>
+    </div>
+  </div>
+
+  <!-- 3. 関連資料・メモ（1:n 登録＋検索ピッカー） -->
+  <div class="rq-card" style="margin-bottom: 0;">
+    <div class="rq-between rq-mb-2">
+      <h2 class="rq-card__title" style="margin: 0;">関連資料・メモ (<%= @documents.size %>)</h2>
+      <a class="rq-text-xs" href="/documents">+ 資料・メモを新規登録</a>
+    </div>
+    <% if @documents.empty? %>
+      <p class="rq-text-muted rq-text-sm">まだ資料・メモが紐づいていません（複数登録できます）。</p>
+    <% else %>
+      <% @documents.each do |doc| %>
+        <div class="rq-note-box rq-mb-2">
+          <div class="rq-between">
+            <div>
+              <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue"><%= h(doc.doc_type.upcase) %></span>
+              <a href="/documents/<%= doc.id %>"><strong><%= h(doc.title) %></strong></a>
+              <div class="rq-text-xs rq-text-muted"><%= doc.reference_date&.iso8601 || "-" %></div>
+            </div>
+            <form action="/topics/<%= @topic.id %>/items/remove" method="post" style="display: inline;">
+              <input type="hidden" name="item_type" value="Document">
+              <input type="hidden" name="item_id" value="<%= doc.id %>">
+              <button class="dads-button rq-button--danger" data-type="text" data-size="sm" type="submit">解除</button>
+            </form>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <div class="rq-mt-3" style="padding-top: 10px; border-top: 1px solid var(--rq-border-subtle);">
+      <label class="rq-label" for="topic-doc-search">資料・メモを検索して追加</label>
+      <div class="rq-actions rq-mt-2">
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="topic-doc-search" type="search"
+               placeholder="タイトル・本文・タグで検索..." style="flex: 1 1 180px;">
+        <button class="dads-button" data-type="outline" data-size="sm" type="button" id="topic-doc-search-btn">検索</button>
+      </div>
+      <div id="topic-doc-results" class="rq-mt-2"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const topicId = <%= @topic.id %>;
+
+    const attachItem = async (itemType, itemId) => {
+      const res = await fetch(`/api/topics/${topicId}/items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_type: itemType, item_id: itemId })
+      });
+      if (res.ok) window.location.reload();
+    };
+
+    const bindPicker = (inputId, btnId, resultsId, endpoint, itemType, renderLabel) => {
+      const input = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      const container = document.getElementById(resultsId);
+      if (!input || !btn || !container) return;
+
+      const run = async () => {
+        const q = input.value.trim();
+        const res = await fetch(`${endpoint}?exclude_topic_id=${topicId}&q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const items = await res.json();
+        container.textContent = "";
+
+        if (items.length === 0) {
+          const p = document.createElement("p");
+          p.className = "rq-text-xs rq-text-muted";
+          p.style.margin = "4px 0 0";
+          p.textContent = q ? "一致する未登録アイテムがありません。" : "追加可能な未登録アイテムがありません。";
+          container.appendChild(p);
+          return;
+        }
+
+        items.slice(0, 8).forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "rq-note-box rq-between rq-mb-2";
+          const label = document.createElement("span");
+          label.className = "rq-text-sm";
+          label.textContent = renderLabel(item);
+          const addBtn = document.createElement("button");
+          addBtn.type = "button";
+          addBtn.className = "dads-button";
+          addBtn.dataset.type = "outline";
+          addBtn.dataset.size = "sm";
+          addBtn.textContent = "追加";
+          addBtn.addEventListener("click", () => attachItem(itemType, item.id));
+          row.appendChild(label);
+          row.appendChild(addBtn);
+          container.appendChild(row);
+        });
+      };
+
+      btn.addEventListener("click", run);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          run();
+        }
+      });
+    };
+
+    bindPicker(
+      "topic-snap-search",
+      "topic-snap-search-btn",
+      "topic-snap-results",
+      "/api/snapshots/search",
+      "MiruSnapshot",
+      (s) => `${s.title}（${s.snapshot_date || "-"}）`
+    );
+
+    bindPicker(
+      "topic-doc-search",
+      "topic-doc-search-btn",
+      "topic-doc-results",
+      "/api/documents/search",
+      "Document",
+      (d) => `[${(d.doc_type || "").toUpperCase()}] ${d.title}（${d.reference_date || "-"}）`
+    );
+  });
+</script>
+
+<!-- 4. プロジェクト編集 -->
+<details class="rq-card rq-details rq-mt-4">
+  <summary>プロジェクト名・まとめメモを編集</summary>
+  <form action="/topics/<%= @topic.id %>/update" method="post" class="rq-mt-3">
+    <div class="rq-field rq-mb-2">
+      <label class="rq-label" for="edit-topic-title">プロジェクト名 *</label>
+      <input class="dads-input-text__input rq-input-full" data-size="sm" id="edit-topic-title" type="text" name="title" value="<%= h(@topic.title) %>" required>
+    </div>
+    <div class="rq-field rq-mb-3">
+      <label class="rq-label" for="edit-topic-summary">まとめメモ</label>
+      <textarea class="dads-input-text__input rq-textarea" id="edit-topic-summary" name="summary" rows="6"><%= h(@topic.summary) %></textarea>
+    </div>
+    <div style="display: flex; justify-content: flex-end;">
+      <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">変更を保存</button>
+    </div>
+  </form>
+</details>

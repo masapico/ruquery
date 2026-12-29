@@ -56,6 +56,18 @@ class RuQueryApp < Sinatra::Base
     MiruSnapshot.recent.limit(100).map { |s| snapshot_summary_hash(s) }.to_json
   end
 
+  # 保存済みスナップショット検索（プロジェクト紐づけピッカー等で使用）
+  # ※ /api/snapshots/:id より先に定義して "search" が :id に吸われないようにする
+  get "/api/snapshots/search" do
+    content_type :json
+    snaps = MiruSnapshot.recent.search(params[:q].to_s.strip.presence)
+    if params[:exclude_topic_id].to_i.positive?
+      attached_ids = TopicItem.where(topic_id: params[:exclude_topic_id].to_i, item_type: "MiruSnapshot").pluck(:item_id)
+      snaps = snaps.where.not(id: attached_ids) if attached_ids.any?
+    end
+    snaps.limit(20).map { |s| snapshot_summary_hash(s) }.to_json
+  end
+
   # 保存済みスナップショット取得（保存時点の .miru.json 本体付き）
   get "/api/snapshots/:id" do
     content_type :json
@@ -119,6 +131,155 @@ class RuQueryApp < Sinatra::Base
     else
       status 422
       { error: snap.errors.full_messages.join(", ") }.to_json
+    end
+  end
+
+  # --- Phase 3: 根拠資料リンク・プロジェクト・タスク連携 API ---
+
+  # スナップショットに紐づく根拠資料・自動サジェスト候補・所属プロジェクト・関連タスクを返す
+  get "/api/snapshots/:id/evidence" do
+    content_type :json
+    snap = MiruSnapshot.find_by(id: params[:id])
+    halt 404, { error: "Snapshot not found" }.to_json unless snap
+
+    links = snap.evidence_links.includes(:document).recent.map do |lnk|
+      {
+        id: lnk.id,
+        document_id: lnk.document_id,
+        document_title: lnk.document.title,
+        doc_type: lnk.document.doc_type,
+        reference_date: lnk.document.reference_date&.iso8601,
+        anchor_label: lnk.anchor_label,
+        note: lnk.note
+      }
+    end
+
+    suggested = snap.suggested_documents(limit: 8).map do |entry|
+      d = entry[:document]
+      {
+        id: d.id,
+        title: d.title,
+        doc_type: d.doc_type,
+        reference_date: d.reference_date&.iso8601,
+        tags: d.tags,
+        reason: entry[:reason]
+      }
+    end
+
+    topics = snap.topics.recent.map { |t| { id: t.id, title: t.title, status: t.status } }
+    tasks = snap.tasks.ordered.map do |tk|
+      {
+        id: tk.id,
+        title: tk.title,
+        status: tk.status,
+        due_on: tk.due_on&.iso8601,
+        topic_id: tk.topic_id
+      }
+    end
+
+    {
+      snapshot_id: snap.id,
+      annotations: snap.annotations.map { |a| a["text"].to_s.strip }.reject(&:empty?),
+      links: links,
+      suggested_documents: suggested,
+      topics: topics,
+      tasks: tasks
+    }.to_json
+  end
+
+  post "/api/snapshots/:id/evidence" do
+    content_type :json
+    snap = MiruSnapshot.find_by(id: params[:id])
+    halt 404, { error: "Snapshot not found" }.to_json unless snap
+
+    payload = parse_json_body
+    doc = Document.find_by(id: payload["document_id"])
+    halt 422, { error: "資料が見つかりません" }.to_json unless doc
+
+    link = snap.evidence_links.new(
+      document: doc,
+      anchor_label: payload["anchor_label"].to_s.strip,
+      note: payload["note"].to_s.strip
+    )
+    if link.save
+      status 201
+      { id: link.id, document_id: doc.id, document_title: doc.title, anchor_label: link.anchor_label, note: link.note }.to_json
+    else
+      status 422
+      { error: link.errors.full_messages.join(", ") }.to_json
+    end
+  end
+
+  delete "/api/snapshots/:id/evidence/:link_id" do
+    content_type :json
+    link = EvidenceLink.find_by(id: params[:link_id], miru_snapshot_id: params[:id])
+    halt 404, { error: "Evidence link not found" }.to_json unless link
+
+    link.destroy!
+    { status: "deleted", id: link.id }.to_json
+  end
+
+  get "/api/documents/search" do
+    content_type :json
+    docs = Document.recent
+                   .search(params[:q].to_s.strip.presence)
+                   .in_period(params[:from].presence, params[:to].presence)
+    if params[:exclude_topic_id].to_i.positive?
+      attached_ids = TopicItem.where(topic_id: params[:exclude_topic_id].to_i, item_type: "Document").pluck(:item_id)
+      docs = docs.where.not(id: attached_ids) if attached_ids.any?
+    end
+    docs.limit(20).map do |d|
+      {
+        id: d.id,
+        title: d.title,
+        doc_type: d.doc_type,
+        reference_date: d.reference_date&.iso8601,
+        tags: d.tags
+      }
+    end.to_json
+  end
+
+  get "/api/topics" do
+    content_type :json
+    Topic.active.recent.map { |t| { id: t.id, title: t.title, status: t.status } }.to_json
+  end
+
+  post "/api/topics/:id/items" do
+    content_type :json
+    topic = Topic.find_by(id: params[:id])
+    halt 404, { error: "Topic not found" }.to_json unless topic
+
+    payload = parse_json_body
+    item_type = payload["item_type"].to_s
+    halt 422, { error: "Unsupported item_type" }.to_json unless TopicItem::ALLOWED_TYPES.include?(item_type)
+
+    record = Object.const_get(item_type).find_by(id: payload["item_id"])
+    halt 404, { error: "Item not found" }.to_json unless record
+
+    ti = topic.attach!(record)
+    status 201
+    { id: ti.id, topic_id: topic.id, topic_title: topic.title, item_type: ti.item_type, item_id: ti.item_id }.to_json
+  end
+
+  post "/api/tasks" do
+    content_type :json
+    payload = parse_json_body
+    task = Task.new(
+      title: payload["title"].to_s.strip,
+      status: payload["status"].presence || "next",
+      context: payload["context"].to_s.strip,
+      due_on: payload["due_on"].presence,
+      note: payload["note"].to_s.strip,
+      topic_id: payload["topic_id"].presence,
+      document_id: payload["document_id"].presence,
+      miru_snapshot_id: payload["miru_snapshot_id"].presence
+    )
+    if task.save
+      status 201
+      { id: task.id, title: task.title, status: task.status, due_on: task.due_on&.iso8601 }.to_json
+    else
+      status 422
+      { error: task.errors.full_messages.join(", ") }.to_json
     end
   end
 

@@ -13,9 +13,11 @@
 
   const bridgeState = {
     datasets: [],
+    topics: [],
     currentDataset: "",
     currentFilters: {},
     snapshot: null, // { id, title, description, tags, source_dataset, source_filters, snapshot_date, live_source }
+    evidence: null, // { links, suggested_documents, topics, tasks, annotations }
     mode: "free"    // "free" | "snapshot" | "latest"
   };
 
@@ -184,6 +186,252 @@
     } else {
       setBridgeStatus(`保存時点 (${data.snapshot_date || "-"}) のスナップショットを復元しました`);
     }
+    loadEvidenceForCurrentSnapshot().catch(() => {});
+  }
+
+  async function fetchTopics() {
+    try {
+      const res = await fetch("/api/topics");
+      if (res.ok) bridgeState.topics = await res.json();
+    } catch (_e) {
+      bridgeState.topics = [];
+    }
+  }
+
+  async function loadEvidenceForCurrentSnapshot() {
+    if (!bridgeState.snapshot || !bridgeState.snapshot.id) return;
+    const res = await fetch(`/api/snapshots/${bridgeState.snapshot.id}/evidence`);
+    if (!res.ok) return;
+    bridgeState.evidence = await res.json();
+    updateBridgeUI();
+    renderSidePanel();
+  }
+
+  async function linkDocumentToSnapshot(docId, anchorLabel, note) {
+    if (!bridgeState.snapshot) return;
+    const res = await fetch(`/api/snapshots/${bridgeState.snapshot.id}/evidence`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_id: docId, anchor_label: anchorLabel || "", note: note || "" })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "紐づけに失敗しました");
+    }
+    await loadEvidenceForCurrentSnapshot();
+    setBridgeStatus("根拠資料を紐づけました");
+  }
+
+  async function unlinkEvidence(linkId) {
+    if (!bridgeState.snapshot) return;
+    const res = await fetch(`/api/snapshots/${bridgeState.snapshot.id}/evidence/${linkId}`, { method: "DELETE" });
+    if (!res.ok) throw new Error("解除に失敗しました");
+    await loadEvidenceForCurrentSnapshot();
+    setBridgeStatus("根拠資料の紐づけを解除しました");
+  }
+
+  function renderSidePanel() {
+    const body = document.getElementById("rq-side-panel-body");
+    if (!body || !bridgeState.snapshot) return;
+    body.textContent = "";
+
+    const ev = bridgeState.evidence || { links: [], suggested_documents: [], topics: [], tasks: [], annotations: [] };
+
+    // 1. 紐づけ済み根拠資料
+    const linkedSec = el("div", { className: "rq-side-section" }, [
+      el("h3", { text: `紐づけ済み根拠資料 (${ev.links.length})` })
+    ]);
+    if (ev.links.length === 0) {
+      linkedSec.appendChild(el("p", { className: "rq-side-item__meta", text: "まだ根拠資料が紐づいていません。下のサジェストや検索から追加できます。" }));
+    } else {
+      ev.links.forEach((lnk) => {
+        linkedSec.appendChild(
+          el("div", { className: "rq-side-item" }, [
+            el("div", { className: "rq-side-item__head" }, [
+              el("a", { href: `/documents/${lnk.document_id}`, target: "_blank", rel: "noopener", text: `[${lnk.doc_type.toUpperCase()}] ${lnk.document_title}` }),
+              el("button", {
+                type: "button",
+                className: "rq-side-mini-btn rq-side-mini-btn--danger",
+                text: "解除",
+                onclick: () => unlinkEvidence(lnk.id).catch((e) => setBridgeStatus(e.message, true))
+              })
+            ]),
+            lnk.anchor_label ? el("div", { className: "rq-side-item__meta", text: `対象: ${lnk.anchor_label}` }) : null,
+            lnk.note ? el("div", { className: "rq-side-item__meta", text: lnk.note }) : null
+          ])
+        );
+      });
+    }
+    body.appendChild(linkedSec);
+
+    // 2. 関連資料サジェスト & 検索
+    const anchorInput = el("input", {
+      id: "rq-ev-anchor",
+      className: "rq-side-input",
+      type: "text",
+      placeholder: "紐づけ先ラベル（例: 2026-10-15 / コメント名）"
+    });
+    const noteInput = el("input", {
+      id: "rq-ev-note",
+      className: "rq-side-input",
+      type: "text",
+      placeholder: "関連メモ（任意）"
+    });
+    const suggestSec = el("div", { className: "rq-side-section" }, [
+      el("h3", { text: "根拠資料を紐づける" })
+    ]);
+    if (ev.annotations && ev.annotations.length > 0) {
+      const annSel = el("select", {
+        className: "rq-side-input",
+        onchange: (e) => { if (e.target.value) anchorInput.value = e.target.value; }
+      }, [
+        el("option", { value: "", text: "吹き出しコメントからラベルを選ぶ..." }),
+        ...ev.annotations.map((txt) => el("option", { value: txt, text: txt.slice(0, 40) }))
+      ]);
+      suggestSec.appendChild(el("div", { style: "margin-bottom: 6px;" }, [annSel]));
+    }
+    suggestSec.appendChild(el("div", { style: "margin-bottom: 6px;" }, [anchorInput]));
+    suggestSec.appendChild(el("div", { style: "margin-bottom: 8px;" }, [noteInput]));
+
+    if (ev.suggested_documents.length > 0) {
+      suggestSec.appendChild(el("div", { className: "rq-side-item__meta", text: "時期・タグが近い資料候補:" }));
+      ev.suggested_documents.forEach((doc) => {
+        suggestSec.appendChild(
+          el("div", { className: "rq-side-item" }, [
+            el("div", { className: "rq-side-item__head" }, [
+              el("span", { text: `[${doc.doc_type.toUpperCase()}] ${doc.title}` }),
+              el("button", {
+                type: "button",
+                className: "rq-side-mini-btn rq-side-mini-btn--solid",
+                text: "紐づけ",
+                onclick: () => linkDocumentToSnapshot(doc.id, anchorInput.value, noteInput.value).catch((e) => setBridgeStatus(e.message, true))
+              })
+            ]),
+            el("div", { className: "rq-side-item__meta", text: `${doc.reference_date || "-"} ／ ${doc.reason}` })
+          ])
+        );
+      });
+    }
+
+    const searchInput = el("input", { className: "rq-side-input", type: "search", placeholder: "資料をキーワード検索..." });
+    const searchResults = el("div", { style: "margin-top: 8px;" });
+    const runDocSearch = async () => {
+      const q = searchInput.value.trim();
+      const res = await fetch(`/api/documents/search?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return;
+      const docs = await res.json();
+      searchResults.textContent = "";
+      if (docs.length === 0) {
+        searchResults.appendChild(el("div", { className: "rq-side-item__meta", text: "一致する資料がありません" }));
+        return;
+      }
+      docs.slice(0, 8).forEach((doc) => {
+        searchResults.appendChild(
+          el("div", { className: "rq-side-item" }, [
+            el("div", { className: "rq-side-item__head" }, [
+              el("span", { text: `[${doc.doc_type.toUpperCase()}] ${doc.title}` }),
+              el("button", {
+                type: "button",
+                className: "rq-side-mini-btn",
+                text: "紐づけ",
+                onclick: () => linkDocumentToSnapshot(doc.id, anchorInput.value, noteInput.value).catch((e) => setBridgeStatus(e.message, true))
+              })
+            ]),
+            el("div", { className: "rq-side-item__meta", text: doc.reference_date || "-" })
+          ])
+        );
+      });
+    };
+    suggestSec.appendChild(
+      el("div", { className: "rq-side-row", style: "margin-top: 8px;" }, [
+        searchInput,
+        el("button", { type: "button", className: "rq-side-mini-btn", text: "検索", onclick: runDocSearch })
+      ])
+    );
+    suggestSec.appendChild(searchResults);
+    body.appendChild(suggestSec);
+
+    // 3. プロジェクトへ追加
+    const topicSec = el("div", { className: "rq-side-section" }, [
+      el("h3", { text: "プロジェクト" })
+    ]);
+    if (ev.topics.length > 0) {
+      ev.topics.forEach((tp) => {
+        topicSec.appendChild(
+          el("div", { style: "margin-bottom: 4px;" }, [
+            el("a", { href: `/topics/${tp.id}`, target: "_blank", rel: "noopener", text: `📁 ${tp.title}` })
+          ])
+        );
+      });
+    }
+    if (bridgeState.topics.length > 0) {
+      const topicSel = el("select", { className: "rq-side-input" }, [
+        el("option", { value: "", text: "プロジェクトへ追加..." }),
+        ...bridgeState.topics.map((tp) => el("option", { value: String(tp.id), text: tp.title }))
+      ]);
+      topicSec.appendChild(
+        el("div", { className: "rq-side-row", style: "margin-top: 6px;" }, [
+          topicSel,
+          el("button", {
+            type: "button",
+            className: "rq-side-mini-btn",
+            text: "追加",
+            onclick: async () => {
+              if (!topicSel.value) return;
+              const res = await fetch(`/api/topics/${topicSel.value}/items`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ item_type: "MiruSnapshot", item_id: bridgeState.snapshot.id })
+              });
+              if (res.ok) {
+                await loadEvidenceForCurrentSnapshot();
+                setBridgeStatus("プロジェクトへ追加しました");
+              }
+            }
+          })
+        ])
+      );
+    }
+    body.appendChild(topicSec);
+
+    // 4. このグラフからタスク登録
+    const taskSec = el("div", { className: "rq-side-section" }, [
+      el("h3", { text: `関連タスク (${ev.tasks.length})` })
+    ]);
+    ev.tasks.forEach((tk) => {
+      taskSec.appendChild(
+        el("div", { className: "rq-side-item" }, [
+          el("a", { href: `/tasks?highlight=${tk.id}`, target: "_blank", rel: "noopener", text: `[${tk.status}] ${tk.title}` }),
+          tk.due_on ? el("div", { className: "rq-side-item__meta", text: `期限: ${tk.due_on}` }) : null
+        ])
+      );
+    });
+    const taskInput = el("input", { className: "rq-side-input", type: "text", placeholder: "次アクションを 1 行で登録..." });
+    taskSec.appendChild(
+      el("div", { className: "rq-side-row", style: "margin-top: 6px;" }, [
+        taskInput,
+        el("button", {
+          type: "button",
+          className: "rq-side-mini-btn rq-side-mini-btn--solid",
+          text: "追加",
+          onclick: async () => {
+            const title = taskInput.value.trim();
+            if (!title) return;
+            const res = await fetch("/api/tasks", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title: title, status: "next", miru_snapshot_id: bridgeState.snapshot.id })
+            });
+            if (res.ok) {
+              taskInput.value = "";
+              await loadEvidenceForCurrentSnapshot();
+              setBridgeStatus("タスクを登録しました");
+            }
+          }
+        })
+      ])
+    );
+    body.appendChild(taskSec);
   }
 
   function updateBridgeUI() {
@@ -194,12 +442,20 @@
 
     const snapBadge = document.getElementById("rq-snapshot-badge");
     const toggleBtn = document.getElementById("rq-toggle-mode-btn");
+    const sideBtn = document.getElementById("rq-side-toggle-btn");
+    const sidePanel = document.getElementById("rq-side-panel");
     const recordsLink = document.getElementById("rq-records-link");
 
     if (bridgeState.snapshot) {
       const modeLabel = bridgeState.mode === "latest" ? "最新データ追従" : `保存時点: ${bridgeState.snapshot.snapshot_date || "-"}`;
       snapBadge.textContent = `📌 ${bridgeState.snapshot.title}（${modeLabel}）`;
       snapBadge.hidden = false;
+
+      if (sideBtn) {
+        const cnt = bridgeState.evidence ? bridgeState.evidence.links.length : 0;
+        sideBtn.textContent = cnt > 0 ? `関連資料・タスク (${cnt})` : "関連資料・タスク";
+        sideBtn.hidden = false;
+      }
 
       if (bridgeState.snapshot.live_source) {
         toggleBtn.hidden = false;
@@ -216,6 +472,8 @@
     } else {
       snapBadge.hidden = true;
       toggleBtn.hidden = true;
+      if (sideBtn) sideBtn.hidden = true;
+      if (sidePanel) sidePanel.hidden = true;
     }
 
     if (recordsLink) {
@@ -310,6 +568,7 @@
       window.history.replaceState({}, "", nextUrl.toString());
 
       setBridgeStatus(`RuQuery に保存しました（#${saved.id}: ${saved.title}）`);
+      loadEvidenceForCurrentSnapshot().catch(() => {});
     } catch (err) {
       console.error(err);
       setBridgeStatus(err.message || "保存に失敗しました", true);
@@ -352,6 +611,19 @@
         }),
         el("span", { className: "rq-bridge-spacer" }),
         el("span", { id: "rq-bridge-status", className: "rq-bridge-status", role: "status" }),
+        el("button", {
+          id: "rq-side-toggle-btn",
+          type: "button",
+          className: "rq-bridge-btn",
+          text: "関連資料・タスク",
+          hidden: "",
+          onclick: () => {
+            const panel = document.getElementById("rq-side-panel");
+            if (!panel) return;
+            panel.hidden = !panel.hidden;
+            if (!panel.hidden) loadEvidenceForCurrentSnapshot().catch(() => {});
+          }
+        }),
         el("a", { id: "rq-records-link", href: "/records", target: "_blank", rel: "noopener", className: "rq-bridge-btn", text: "明細を見る" }),
         el("button", {
           type: "button",
@@ -405,14 +677,28 @@
       ])
     ]);
 
+    const sidePanel = el("aside", { id: "rq-side-panel", className: "rq-side-panel", hidden: "" }, [
+      el("div", { className: "rq-side-panel__header" }, [
+        el("h2", { className: "rq-side-panel__title", text: "関連資料・プロジェクト・タスク" }),
+        el("button", {
+          type: "button",
+          className: "rq-side-mini-btn",
+          text: "閉じる",
+          onclick: () => { document.getElementById("rq-side-panel").hidden = true; }
+        })
+      ]),
+      el("div", { id: "rq-side-panel-body", className: "rq-side-panel__body" })
+    ]);
+
     document.body.insertBefore(bar, document.body.firstChild);
     document.body.appendChild(dialog);
+    document.body.appendChild(sidePanel);
   }
 
   async function init() {
     buildBridgeDOM();
     try {
-      await fetchDatasets();
+      await Promise.all([fetchDatasets(), fetchTopics()]);
     } catch (err) {
       setBridgeStatus("データセット一覧の取得に失敗しました", true);
     }

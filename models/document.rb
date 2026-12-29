@@ -13,6 +13,11 @@ class Document < ActiveRecord::Base
   UPLOADS_DIR = File.expand_path(File.join(RuQuery::ROOT, "db", "uploads"))
 
   belongs_to :import_batch, optional: true
+  has_many :evidence_links, dependent: :destroy
+  has_many :miru_snapshots, through: :evidence_links
+  has_many :topic_items, as: :item, dependent: :destroy
+  has_many :topics, through: :topic_items
+  has_many :tasks, dependent: :nullify
 
   validates :title, presence: true
   validates :doc_type, inclusion: { in: DOC_TYPES }

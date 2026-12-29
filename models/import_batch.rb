@@ -12,6 +12,8 @@ class ImportBatch < ActiveRecord::Base
   # dependent: :destroy により、ImportBatch#destroy! を呼ぶと紐づく子レコードも一括削除される
   has_many :metrics, dependent: :destroy
   has_many :documents, dependent: :destroy
+  has_many :topic_items, as: :item, dependent: :destroy
+  has_many :topics, through: :topic_items
 
   validates :source_type, :file_name, :file_hash, :status, presence: true
 

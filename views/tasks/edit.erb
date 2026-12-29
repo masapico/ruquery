@@ -1,0 +1,108 @@
+<div class="rq-page-header">
+  <div>
+    <p class="rq-text-xs rq-mb-2" style="margin-top: 0;"><a href="<%= h(@return_to) %>">← 元の画面へ戻る</a></p>
+    <h1 class="rq-page-header__title">タスクを編集</h1>
+  </div>
+  <form action="/tasks/<%= @task.id %>/delete" method="post" onsubmit="return confirm('このタスクを削除しますか？');">
+    <input type="hidden" name="return_to" value="<%= h(@return_to) %>">
+    <button class="dads-button rq-button--danger" data-type="outline" data-size="sm" type="submit">削除</button>
+  </form>
+</div>
+
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<div class="rq-card">
+  <form action="/tasks/<%= @task.id %>/update" method="post">
+    <input type="hidden" name="return_to" value="<%= h(@return_to) %>">
+
+    <div class="rq-field rq-mb-3">
+      <label class="rq-label" for="edit-task-title">タスク名 *</label>
+      <input class="dads-input-text__input rq-input-full" data-size="sm" id="edit-task-title" type="text" name="title" value="<%= h(@task.title) %>" required>
+    </div>
+
+    <div class="rq-form-row rq-mb-3">
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="edit-task-status">ステータス</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="edit-task-status" name="status">
+              <% Task::STATUSES.each do |st| %>
+                <option value="<%= st %>" <%= "selected" if @task.status == st %>><%= Task::STATUS_LABELS[st] %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="edit-task-topic">プロジェクト（任意）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="edit-task-topic" name="topic_id">
+              <option value="">（なし）</option>
+              <% @topics.each do |tp| %>
+                <option value="<%= tp.id %>" <%= "selected" if @task.topic_id == tp.id %>><%= h(tp.title) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="edit-task-ctx">コンテキスト</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="edit-task-ctx" type="text" name="context" value="<%= h(@task.context) %>" placeholder="@確認 など">
+      </div>
+
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="edit-task-due">期限</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="edit-task-due" type="date" name="due_on" value="<%= @task.due_on&.iso8601 %>">
+      </div>
+    </div>
+
+    <div class="rq-form-row rq-mb-3">
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="edit-task-doc">紐づく資料・メモ（任意）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="edit-task-doc" name="document_id">
+              <option value="">（なし）</option>
+              <% @documents.each do |d| %>
+                <option value="<%= d.id %>" <%= "selected" if @task.document_id == d.id %>>[<%= h(d.doc_type.upcase) %>] <%= h(d.title) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="edit-task-snap">紐づく Miru グラフ（任意）</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="edit-task-snap" name="miru_snapshot_id">
+              <option value="">（なし）</option>
+              <% @snapshots.each do |s| %>
+                <option value="<%= s.id %>" <%= "selected" if @task.miru_snapshot_id == s.id %>><%= h(s.title) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="rq-field rq-mb-3">
+      <label class="rq-label" for="edit-task-note">補足・完了メモ</label>
+      <textarea class="dads-input-text__input rq-textarea" id="edit-task-note" name="note" rows="4" placeholder="確認事項や対応結果のメモ..."><%= h(@task.note) %></textarea>
+    </div>
+
+    <div class="rq-actions" style="justify-content: flex-end;">
+      <a class="dads-button" data-type="outline" data-size="sm" href="<%= h(@return_to) %>">キャンセル</a>
+      <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">変更を保存</button>
+    </div>
+  </form>
+</div>

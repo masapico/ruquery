@@ -103,6 +103,19 @@
           </div>
         <% end %>
 
+        <% ev_count = snap.evidence_links.count %>
+        <% snap_topics = snap.topics.to_a %>
+        <% if ev_count.positive? || snap_topics.any? %>
+          <div class="rq-chips rq-mb-2">
+            <% if ev_count.positive? %>
+              <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="green">根拠資料: <%= ev_count %>件</span>
+            <% end %>
+            <% snap_topics.each do |tp| %>
+              <a class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue" href="/topics/<%= tp.id %>">📁 <%= h(tp.title) %></a>
+            <% end %>
+          </div>
+        <% end %>
+
         <% if snap.tag_list.any? %>
           <div class="rq-chips rq-mb-3">
             <% snap.tag_list.each do |t| %>

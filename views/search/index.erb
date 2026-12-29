@@ -31,6 +31,8 @@
     <a class="rq-tabs__tab <%= 'is-active' unless @selected_type %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>">すべて (<%= @total_all %>)</a>
     <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Document' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Document">資料・メモ (<%= @counts['Document'].to_i %>)</a>
     <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'MiruSnapshot' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=MiruSnapshot">スナップショット (<%= @counts['MiruSnapshot'].to_i %>)</a>
+    <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Topic' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Topic">プロジェクト (<%= @counts['Topic'].to_i %>)</a>
+    <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Task' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Task">タスク (<%= @counts['Task'].to_i %>)</a>
     <a class="rq-tabs__tab <%= 'is-active' if @selected_type == 'Metric' %>" href="/search?q=<%= URI.encode_www_form_component(@q) %>&amp;type=Metric">定期データ (<%= @counts['Metric'].to_i %>)</a>
   </div>
 
@@ -43,6 +45,8 @@
       <% badge_label, badge_color = case item[:item_type]
          when "Document" then ["資料・メモ", "blue"]
          when "MiruSnapshot" then ["スナップショット", "green"]
+         when "Topic" then ["プロジェクト", "blue"]
+         when "Task" then ["タスク", "orange"]
          else ["定期データ", "gray"]
          end %>
       <div class="rq-card rq-card--tight">

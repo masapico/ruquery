@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290006) do
+ActiveRecord::Schema[8.1].define(version: 202612290008) do
   create_table "documents", force: :cascade do |t|
     t.integer "import_batch_id"
     t.string "title", null: false
@@ -26,6 +26,17 @@ ActiveRecord::Schema[8.1].define(version: 202612290006) do
     t.index ["doc_type"], name: "index_documents_on_doc_type"
     t.index ["import_batch_id"], name: "index_documents_on_import_batch_id"
     t.index ["reference_date"], name: "index_documents_on_reference_date"
+  end
+
+  create_table "evidence_links", force: :cascade do |t|
+    t.integer "miru_snapshot_id", null: false
+    t.integer "document_id", null: false
+    t.string "anchor_label", default: "", null: false
+    t.text "note", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_evidence_links_on_document_id"
+    t.index ["miru_snapshot_id"], name: "index_evidence_links_on_miru_snapshot_id"
   end
 
   create_table "import_batches", force: :cascade do |t|
@@ -75,8 +86,56 @@ ActiveRecord::Schema[8.1].define(version: 202612290006) do
     t.index ["source_dataset"], name: "index_miru_snapshots_on_source_dataset"
   end
 
+  create_table "tasks", force: :cascade do |t|
+    t.integer "topic_id"
+    t.integer "document_id"
+    t.integer "miru_snapshot_id"
+    t.string "title", null: false
+    t.string "status", default: "inbox", null: false
+    t.string "context", default: "", null: false
+    t.date "due_on"
+    t.text "note", default: "", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "position", default: 0, null: false
+    t.index ["document_id"], name: "index_tasks_on_document_id"
+    t.index ["due_on"], name: "index_tasks_on_due_on"
+    t.index ["miru_snapshot_id"], name: "index_tasks_on_miru_snapshot_id"
+    t.index ["status"], name: "index_tasks_on_status"
+    t.index ["topic_id", "position"], name: "index_tasks_on_topic_id_and_position"
+    t.index ["topic_id"], name: "index_tasks_on_topic_id"
+  end
+
+  create_table "topic_items", force: :cascade do |t|
+    t.integer "topic_id", null: false
+    t.string "item_type", null: false
+    t.integer "item_id", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["item_type", "item_id"], name: "index_topic_items_on_item_type_and_item_id"
+    t.index ["topic_id", "item_type", "item_id"], name: "idx_topic_items_unique", unique: true
+    t.index ["topic_id"], name: "index_topic_items_on_topic_id"
+  end
+
+  create_table "topics", force: :cascade do |t|
+    t.string "title", null: false
+    t.text "summary", default: "", null: false
+    t.string "status", default: "active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_topics_on_status"
+  end
+
   add_foreign_key "documents", "import_batches"
+  add_foreign_key "evidence_links", "documents"
+  add_foreign_key "evidence_links", "miru_snapshots"
   add_foreign_key "metrics", "import_batches"
+  add_foreign_key "tasks", "documents"
+  add_foreign_key "tasks", "miru_snapshots"
+  add_foreign_key "tasks", "topics"
+  add_foreign_key "topic_items", "topics"
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.

@@ -128,6 +128,11 @@ class RuQueryApp < Sinatra::Base
       @visible_pages = @all_pages.slice((@text_page - 1) * per_chunk, per_chunk) || []
     end
 
+    @evidence_links = @document.evidence_links.includes(:miru_snapshot).recent
+    @doc_topics = @document.topics.recent
+    @doc_tasks = @document.tasks.ordered
+    @active_topics = Topic.active.recent
+
     erb :"documents/show"
   end
 

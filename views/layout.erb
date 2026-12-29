@@ -32,11 +32,19 @@
 
       <nav class="rq-nav" aria-label="メインナビゲーション">
         <a class="rq-nav__link <%= 'is-active' if nav_active?('/') %>" <%= 'aria-current="page"' if nav_active?('/') %> href="/">ダッシュボード</a>
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/records') %>" <%= 'aria-current="page"' if nav_active?('/records') %> href="/records">データ検索</a>
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/snapshots') %>" <%= 'aria-current="page"' if nav_active?('/snapshots') %> href="/snapshots">スナップショット</a>
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/topics') %>" <%= 'aria-current="page"' if nav_active?('/topics') %> href="/topics">プロジェクト</a>
+        <a class="rq-nav__link <%= 'is-active' if nav_active?('/tasks') %>" <%= 'aria-current="page"' if nav_active?('/tasks') %> href="/tasks">タスク</a>
         <a class="rq-nav__link <%= 'is-active' if nav_active?('/documents') %>" <%= 'aria-current="page"' if nav_active?('/documents') %> href="/documents">資料・メモ</a>
-        <a class="rq-nav__link <%= 'is-active' if nav_active?('/imports') %>" <%= 'aria-current="page"' if nav_active?('/imports') %> href="/imports">取り込み</a>
-        <a class="rq-nav__link rq-nav__link--miru" href="/miru/">Miru で分析</a>
+        <% data_active = nav_active?('/records') || nav_active?('/snapshots') || nav_active?('/imports') %>
+        <details class="rq-nav-dropdown">
+          <summary class="rq-nav__link <%= 'is-active' if data_active %>">データ ▾</summary>
+          <div class="rq-nav-dropdown__menu">
+            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索・出力</a>
+            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">分析スナップショット</a>
+            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">データ取り込み</a>
+          </div>
+        </details>
+        <a class="dads-button" data-type="outline" data-size="sm" href="/miru/" style="margin-left: 4px;">Miru</a>
       </nav>
 
       <form class="rq-header-search" action="/search" method="get" role="search">

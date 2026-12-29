@@ -13,7 +13,7 @@
 
 module Services
   class SearchIndex
-    ITEM_TYPES = %w[Document MiruSnapshot Metric].freeze
+    ITEM_TYPES = %w[Document MiruSnapshot Metric Topic Task].freeze
 
     class << self
       def upsert!(record)
@@ -63,6 +63,8 @@ module Services
           Document.find_each { |d| upsert!(d); count += 1 }
           MiruSnapshot.find_each { |s| upsert!(s); count += 1 }
           Metric.find_each { |m| upsert!(m); count += 1 }
+          Topic.find_each { |t| upsert!(t); count += 1 }
+          Task.find_each { |tk| upsert!(tk); count += 1 }
         end
         count
       end
@@ -132,6 +134,26 @@ module Services
             body: ["金額・数値: #{record.amount.to_f}", meta_text].reject(&:empty?).join(" / "),
             tags: [record.dataset_name, record.category].reject(&:blank?).join(", "),
             reference_date: record.recorded_on&.iso8601.to_s
+          }
+        when Topic
+          {
+            item_type: "Topic",
+            item_id: record.id,
+            title: record.title.to_s,
+            subtitle: record.archived? ? "アーカイブ" : "進行中プロジェクト",
+            body: record.summary.to_s,
+            tags: record.status.to_s,
+            reference_date: record.updated_at&.to_date&.iso8601.to_s
+          }
+        when Task
+          {
+            item_type: "Task",
+            item_id: record.id,
+            title: record.title.to_s,
+            subtitle: [record.status_label, record.context.presence, record.topic&.title].compact.join(" / "),
+            body: record.note.to_s,
+            tags: [record.status, record.context.presence].compact.join(", "),
+            reference_date: (record.due_on || record.updated_at&.to_date)&.iso8601.to_s
           }
         end
       end
@@ -228,6 +250,10 @@ module Services
           "/miru/?snapshot_id=#{item_id}"
         when "Metric"
           "/records?q=#{URI.encode_www_form_component(title)}"
+        when "Topic"
+          "/topics/#{item_id}"
+        when "Task"
+          "/tasks?highlight=#{item_id}"
         else
           "/"
         end

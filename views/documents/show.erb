@@ -200,6 +200,74 @@
   </form>
 </details>
 
+<div class="rq-grid-2 rq-mt-4">
+  <div class="rq-card" style="margin-bottom: 0;">
+    <h2 class="rq-card__title">この資料を参照しているグラフ ＆ プロジェクト</h2>
+    <% if @evidence_links.empty? && @doc_topics.empty? %>
+      <p class="rq-text-muted rq-text-sm">まだグラフやプロジェクトに紐づいていません。</p>
+    <% else %>
+      <% if @evidence_links.any? %>
+        <div class="rq-mb-3">
+          <div class="rq-text-xs rq-text-muted rq-mb-2">根拠リンクされている Miru グラフ:</div>
+          <% @evidence_links.each do |lnk| %>
+            <div class="rq-note-box rq-mb-2">
+              <a href="/miru/?snapshot_id=<%= lnk.miru_snapshot_id %>"><strong>📊 <%= h(lnk.miru_snapshot.title) %></strong></a>
+              <% if lnk.anchor_label.present? %>
+                <div class="rq-text-xs rq-text-muted">対象: <%= h(lnk.anchor_label) %></div>
+              <% end %>
+              <% if lnk.note.present? %>
+                <div class="rq-text-xs"><%= h(lnk.note) %></div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @doc_topics.any? %>
+        <div class="rq-chips">
+          <% @doc_topics.each do |tp| %>
+            <a class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue" href="/topics/<%= tp.id %>">📁 <%= h(tp.title) %></a>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="rq-card" style="margin-bottom: 0;">
+    <h2 class="rq-card__title">この資料に紐づくタスク (<%= @doc_tasks.size %>)</h2>
+    <form action="/tasks" method="post" class="rq-mb-3">
+      <input type="hidden" name="document_id" value="<%= @document.id %>">
+      <input type="hidden" name="status" value="next">
+      <input type="hidden" name="return_to" value="/documents/<%= @document.id %>">
+      <div class="rq-actions">
+        <input class="dads-input-text__input rq-input-full" data-size="sm" type="text" name="title"
+               placeholder="この資料に関する次アクションを 1 行で追加..." style="flex: 1 1 200px;" required>
+        <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">タスク追加</button>
+      </div>
+    </form>
+
+    <% if @doc_tasks.empty? %>
+      <p class="rq-text-muted rq-text-sm" style="margin: 0;">関連タスクはまだありません。</p>
+    <% else %>
+      <% @doc_tasks.each do |tk| %>
+        <div class="rq-note-box rq-mb-2 rq-between">
+          <div>
+            <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="<%= tk.done? ? 'green' : 'blue' %>"><%= h(tk.status) %></span>
+            <a href="/tasks?highlight=<%= tk.id %>"><strong><%= h(tk.title) %></strong></a>
+          </div>
+          <% unless tk.done? %>
+            <form action="/tasks/<%= tk.id %>/status" method="post" style="display: inline;">
+              <input type="hidden" name="status" value="done">
+              <input type="hidden" name="return_to" value="/documents/<%= @document.id %>">
+              <button class="dads-button" data-type="outline" data-size="sm" type="submit">完了</button>
+            </form>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
 <% if @document.pdf_previewable? %>
 <script>
   document.addEventListener("DOMContentLoaded", () => {

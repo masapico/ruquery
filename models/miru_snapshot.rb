@@ -16,6 +16,12 @@ require "stringio"
 require "zlib"
 
 class MiruSnapshot < ActiveRecord::Base
+  has_many :evidence_links, dependent: :destroy
+  has_many :documents, through: :evidence_links
+  has_many :topic_items, as: :item, dependent: :destroy
+  has_many :topics, through: :topic_items
+  has_many :tasks, dependent: :nullify
+
   serialize :source_filters, coder: JSON
 
   before_validation :extract_metadata_from_miru_json
@@ -79,6 +85,46 @@ class MiruSnapshot < ActiveRecord::Base
 
   def live_source?
     source_dataset.present? || (source_filters.is_a?(Hash) && source_filters.any?)
+  end
+
+  # 基準日（±30日）やタグ・タイトル共通語から関連資料候補を自動サジェストする（未リンクのみ）
+  def suggested_documents(limit: 8)
+    linked_ids = evidence_links.pluck(:document_id)
+    candidates = Document.recent
+    candidates = candidates.where.not(id: linked_ids) if linked_ids.any?
+
+    anchor = snapshot_date || Date.today
+    date_from = anchor - 30
+    date_to = anchor + 30
+    snap_tags = tag_list.map(&:downcase)
+
+    scored = candidates.limit(200).filter_map do |doc|
+      score = 0
+      reasons = []
+
+      if doc.reference_date && doc.reference_date.between?(date_from, date_to)
+        diff = (doc.reference_date - anchor).to_i.abs
+        score += (35 - diff)
+        reasons << (diff.zero? ? "同日" : "±#{diff}日")
+      end
+
+      common_tags = doc.tag_list.map(&:downcase) & snap_tags
+      if common_tags.any?
+        score += common_tags.size * 25
+        reasons << "タグ一致: #{common_tags.join(', ')}"
+      end
+
+      if source_dataset.present? && (doc.title.include?(source_dataset) || doc.tags.include?(source_dataset))
+        score += 15
+        reasons << "データ種別一致"
+      end
+
+      next if score <= 0
+
+      { document: doc, score: score, reason: reasons.join(" / ") }
+    end
+
+    scored.sort_by { |s| [-s[:score], -(s[:document].reference_date&.jd || 0)] }.first(limit)
   end
 
   # 保存時のグラフ設定・吹き出しコメントを保ったまま、最新データ（JSON 文字列）を

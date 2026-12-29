@@ -14,6 +14,10 @@ ActiveRecord::MigrationContext.new(migrations_path).migrate
 module RuQueryTestHelper
   def setup
     super
+    Task.delete_all
+    EvidenceLink.delete_all
+    TopicItem.delete_all
+    Topic.delete_all
     Document.delete_all
     MiruSnapshot.delete_all
     Metric.delete_all
