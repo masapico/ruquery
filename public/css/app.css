@@ -675,3 +675,55 @@ mark {
 .rq-mt-4 { margin-top: 16px; }
 .rq-mb-2 { margin-bottom: 8px; }
 .rq-mb-3 { margin-bottom: 12px; }
+
+/* ---------- カスタムウィジェット・グリッド ---------- */
+
+.rq-widget-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 56rem) {
+  .rq-widget-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rq-widget--full {
+    grid-column: 1 / -1;
+  }
+  .rq-widget--half {
+    grid-column: span 1;
+  }
+}
+
+.rq-widget {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rq-kpi-value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-neutral-solid-gray-900);
+}
+
+.rq-widget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rq-widget-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--rq-surface-sub);
+  border: 1px solid var(--rq-border-subtle);
+  font-size: 0.88rem;
+}

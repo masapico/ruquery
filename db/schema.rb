@@ -10,7 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290008) do
+ActiveRecord::Schema[8.1].define(version: 202612290009) do
+  create_table "dashboard_widgets", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "widget_type", null: false
+    t.string "width", default: "half", null: false
+    t.integer "position", default: 0, null: false
+    t.text "config"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["position"], name: "index_dashboard_widgets_on_position"
+  end
+
   create_table "documents", force: :cascade do |t|
     t.integer "import_batch_id"
     t.string "title", null: false

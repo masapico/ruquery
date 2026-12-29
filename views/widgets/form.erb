@@ -1,0 +1,262 @@
+<div class="rq-page-header">
+  <div>
+    <p class="rq-text-xs rq-mb-2" style="margin-top: 0;"><a href="/?edit=1">← ダッシュボードへ戻る</a></p>
+    <h1 class="rq-page-header__title"><%= h(@page_title) %></h1>
+  </div>
+</div>
+
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<% cfg = @widget.cfg %>
+<div class="rq-card">
+  <form action="<%= @form_action %>" method="post">
+    <div class="rq-form-row rq-mb-3">
+      <div class="rq-field rq-field--grow">
+        <label class="rq-label" for="w-title">ウィジェット名 *</label>
+        <input class="dads-input-text__input rq-input-full" data-size="sm" id="w-title" type="text" name="title"
+               value="<%= h(@widget.title) %>" placeholder="例: 営業部 売上（直近30日）" required>
+      </div>
+
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="w-type">ウィジェット種別</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="w-type" name="widget_type">
+              <% DashboardWidget::WIDGET_TYPES.each do |wt| %>
+                <option value="<%= wt %>" <%= "selected" if @widget.widget_type == wt %>><%= DashboardWidget::TYPE_LABELS[wt] %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--sm">
+        <label class="rq-label" for="w-width">表示幅</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="w-width" name="width">
+              <option value="half" <%= "selected" if @widget.width == "half" %>>半幅（1/2）</option>
+              <option value="full" <%= "selected" if @widget.width == "full" %>>全幅（2列分）</option>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <!-- 1. KPI / 時系列グラフ 共通設定 -->
+    <div data-cfg-for="kpi_metric timeseries_chart" class="rq-note-box rq-mb-3">
+      <div class="rq-form-row">
+        <div class="rq-field rq-field--md">
+          <label class="rq-label" for="cfg-ds">データ種別</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-ds" name="cfg_dataset">
+                <option value="">すべて</option>
+                <% @datasets.each do |ds| %>
+                  <option value="<%= h(ds) %>" <%= "selected" if cfg["dataset"] == ds %>><%= h(ds) %></option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+
+        <div class="rq-field rq-field--md">
+          <label class="rq-label" for="cfg-cat">カテゴリ</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-cat" name="cfg_category">
+                <option value="">すべて</option>
+                <% @categories.each do |cat| %>
+                  <option value="<%= h(cat) %>" <%= "selected" if cfg["category"] == cat %>><%= h(cat) %></option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+
+        <div class="rq-field rq-field--sm">
+          <label class="rq-label" for="cfg-preset">期間</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-preset" name="cfg_preset">
+                <option value="30d" <%= "selected" if (cfg["preset"] || "30d") == "30d" %>>直近30日</option>
+                <option value="90d" <%= "selected" if cfg["preset"] == "90d" %>>3ヶ月</option>
+                <option value="1y" <%= "selected" if cfg["preset"] == "1y" %>>1年</option>
+                <option value="all" <%= "selected" if cfg["preset"] == "all" %>>全期間</option>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+
+        <div class="rq-field rq-field--sm" data-cfg-for="kpi_metric">
+          <label class="rq-label" for="cfg-mk">表示する指標</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-mk" name="cfg_metric_kind">
+                <option value="sum" <%= "selected" if (cfg["metric_kind"] || "sum") == "sum" %>>合計値</option>
+                <option value="count" <%= "selected" if cfg["metric_kind"] == "count" %>>件数</option>
+                <option value="avg" <%= "selected" if cfg["metric_kind"] == "avg" %>>1件平均</option>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+
+        <div class="rq-field rq-field--sm" data-cfg-for="timeseries_chart">
+          <label class="rq-label" for="cfg-gran">粒度</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-gran" name="cfg_granularity">
+                <option value="day" <%= "selected" if (cfg["granularity"] || "day") == "day" %>>日別</option>
+                <option value="week" <%= "selected" if cfg["granularity"] == "week" %>>週別</option>
+                <option value="month" <%= "selected" if cfg["granularity"] == "month" %>>月別</option>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <div class="rq-checks rq-mt-3" data-cfg-for="timeseries_chart">
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" name="cfg_stacked" value="1" <%= "checked" if cfg["stacked"] == "1" %>>
+          </span>
+          <span class="dads-checkbox__label">カテゴリ別積み上げ</span>
+        </label>
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" name="cfg_moving_average" value="1" <%= "checked" if cfg["moving_average"] == "1" %>>
+          </span>
+          <span class="dads-checkbox__label">移動平均線</span>
+        </label>
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" name="cfg_compare_prev_year" value="1" <%= "checked" if cfg["compare_prev_year"] == "1" %>>
+          </span>
+          <span class="dads-checkbox__label">前年同期比較</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 2. GTD タスク設定 -->
+    <div data-cfg-for="tasks_list" class="rq-note-box rq-mb-3">
+      <div class="rq-form-row">
+        <div class="rq-field rq-field--md">
+          <label class="rq-label" for="cfg-task-st">表示ステータス</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-task-st" name="cfg_status">
+                <% %w[next inbox waiting someday].each do |st| %>
+                  <option value="<%= st %>" <%= "selected" if (cfg["status"] || "next") == st %>><%= Task::STATUS_LABELS[st] %></option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+
+        <div class="rq-field rq-field--md">
+          <label class="rq-label" for="cfg-task-tp">プロジェクト絞り込み（任意）</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-task-tp" name="cfg_topic_id">
+                <option value="">すべて</option>
+                <% @topics.each do |tp| %>
+                  <option value="<%= tp.id %>" <%= "selected" if cfg["topic_id"].to_i == tp.id %>><%= h(tp.title) %></option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ピン留めスナップショット設定 -->
+    <div data-cfg-for="pinned_snapshot" class="rq-note-box rq-mb-3">
+      <div class="rq-field">
+        <label class="rq-label" for="cfg-snap">表示する Miru スナップショット</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="cfg-snap" name="cfg_snapshot_id">
+              <option value="">選択してください...</option>
+              <% @snapshots.each do |s| %>
+                <option value="<%= s.id %>" <%= "selected" if cfg["snapshot_id"].to_i == s.id %>><%= h(s.title) %>（<%= s.snapshot_date&.iso8601 || "-" %>）</option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <!-- 4. 最近の資料設定 -->
+    <div data-cfg-for="recent_documents" class="rq-note-box rq-mb-3">
+      <div class="rq-form-row">
+        <div class="rq-field rq-field--sm">
+          <label class="rq-label" for="cfg-dtype">資料種別</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-dtype" name="cfg_doc_type">
+                <option value="">すべて</option>
+                <% Document::DOC_TYPES.each do |dt| %>
+                  <option value="<%= dt %>" <%= "selected" if cfg["doc_type"] == dt %>><%= dt.upcase %></option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+        <div class="rq-field rq-field--md">
+          <label class="rq-label" for="cfg-dtag">タグ絞り込み（任意）</label>
+          <span class="dads-select rq-select-full">
+            <span class="dads-select__control">
+              <select class="dads-select__select" data-size="sm" id="cfg-dtag" name="cfg_tag">
+                <option value="">すべて</option>
+                <% @doc_tags.each do |t| %>
+                  <option value="<%= h(t) %>" <%= "selected" if cfg["tag"] == t %>><%= h(t) %></option>
+                <% end %>
+              </select>
+              <%= dads_select_chevron %>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 表示件数（一覧系ウィジェット共通） -->
+    <div data-cfg-for="tasks_list topics_summary recent_documents" class="rq-field rq-field--sm rq-mb-3">
+      <label class="rq-label" for="cfg-limit">最大表示件数</label>
+      <input class="dads-input-text__input rq-input-full" data-size="sm" id="cfg-limit" type="number" name="cfg_limit"
+             min="1" max="20" value="<%= h(cfg['limit'].presence || '5') %>">
+    </div>
+
+    <div class="rq-actions" style="justify-content: flex-end;">
+      <a class="dads-button" data-type="outline" data-size="sm" href="/?edit=1">キャンセル</a>
+      <button class="dads-button" data-type="solid-fill" data-size="sm" type="submit">保存する</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const typeSelect = document.getElementById("w-type");
+    const syncVisibility = () => {
+      const current = typeSelect.value;
+      document.querySelectorAll("[data-cfg-for]").forEach((el) => {
+        const types = el.dataset.cfgFor.split(/\s+/);
+        el.hidden = !types.includes(current);
+      });
+    };
+    typeSelect.addEventListener("change", syncVisibility);
+    syncVisibility();
+  });
+</script>

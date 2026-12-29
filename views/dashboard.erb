@@ -1,133 +1,223 @@
 <div class="rq-page-header">
   <div>
     <h1 class="rq-page-header__title">ダッシュボード</h1>
-    <p class="rq-page-header__sub">時系列エクスプローラー（ドラッグでズーム・Shift+ドラッグでパン・棒クリックで明細ドリルダウン）</p>
+    <p class="rq-page-header__sub">指標・グラフ・タスク・プロジェクト・資料を自分の業務に合わせて自由に配置できます。</p>
   </div>
   <div class="rq-actions">
-    <a class="dads-button" data-type="outline" data-size="sm" href="/imports">データを取り込む</a>
-    <a class="dads-button" data-type="solid-fill" data-size="sm" href="/miru/">Miru で詳しく分析</a>
+    <a class="dads-button" data-type="outline" data-size="sm" href="/widgets/new">+ ウィジェット追加</a>
+    <% if @edit_mode %>
+      <form action="/widgets/reset_defaults" method="post" style="display: inline;" onsubmit="return confirm('ウィジェット配置を初期プリセットに戻しますか？');">
+        <button class="dads-button" data-type="text" data-size="sm" type="submit">初期配置に戻す</button>
+      </form>
+      <a class="dads-button" data-type="solid-fill" data-size="sm" href="/">編集を完了</a>
+    <% else %>
+      <a class="dads-button" data-type="outline" data-size="sm" href="/?edit=1">レイアウト編集</a>
+      <a class="dads-button" data-type="solid-fill" data-size="sm" href="/miru/">Miru で分析</a>
+    <% end %>
   </div>
 </div>
 
-<% unless @has_data %>
+<% if @flash_notice %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="success"><%= h(@flash_notice) %></div>
+<% end %>
+<% if @flash_alert %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="error"><%= h(@flash_alert) %></div>
+<% end %>
+
+<% if @edit_mode %>
   <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="info-1">
-    まだデータが登録されていません。<a href="/imports"><strong>取り込み画面</strong></a>から CSV / Excel をアップロードするか、
-    ターミナルで <code>bundle exec rake db:seed</code> を実行するとサンプルデータが投入されます。
+    レイアウト編集中です。各ウィジェットの <strong>← / →</strong>（順番）・<strong>半幅 ⇄ 全幅</strong>・<strong>設定</strong>・<strong>削除</strong> を操作し、終わったら「編集を完了」を押してください。
   </div>
 <% end %>
 
-<div class="rq-summary-grid" id="summary-cards">
-  <div class="rq-summary-card">
-    <p class="rq-summary-label">対象件数</p>
-    <p class="rq-summary-value" id="summary-count">-</p>
-  </div>
-  <div class="rq-summary-card">
-    <p class="rq-summary-label">合計値</p>
-    <p class="rq-summary-value" id="summary-total">-</p>
-  </div>
-  <div class="rq-summary-card">
-    <p class="rq-summary-label">1件あたり平均</p>
-    <p class="rq-summary-value" id="summary-average">-</p>
-  </div>
-  <div class="rq-summary-card">
-    <p class="rq-summary-label">前期比</p>
-    <p class="rq-summary-value" id="summary-diff">-</p>
-  </div>
-</div>
-
-<div class="rq-card">
-  <form id="timeseries-controls">
-    <div class="rq-form-row">
-      <div class="rq-field">
-        <span class="rq-label">粒度</span>
-        <div class="rq-btn-group" id="granularity-buttons">
-          <button type="button" class="dads-button" data-type="solid-fill" data-size="sm" aria-pressed="true" data-granularity="day">日別</button>
-          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-granularity="week">週別</button>
-          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-granularity="month">月別</button>
-        </div>
-      </div>
-
-      <div class="rq-field">
-        <span class="rq-label">期間プリセット</span>
-        <div class="rq-btn-group" id="preset-buttons">
-          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-preset="30d">直近30日</button>
-          <button type="button" class="dads-button" data-type="solid-fill" data-size="sm" aria-pressed="true" data-preset="90d">3ヶ月</button>
-          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-preset="1y">1年</button>
-          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-preset="all">全期間</button>
-        </div>
-      </div>
-
-      <div class="rq-field">
-        <label class="rq-label" for="filter-from">任意期間</label>
-        <div class="rq-date-range">
-          <input class="dads-input-text__input rq-input-full" data-size="sm" type="date" id="filter-from">
-          <span class="rq-text-muted">〜</span>
-          <input class="dads-input-text__input rq-input-full" data-size="sm" type="date" id="filter-to">
-        </div>
-      </div>
-
-      <div class="rq-field rq-field--md">
-        <label class="rq-label" for="filter-dataset">データ種別</label>
-        <span class="dads-select rq-select-full">
-          <span class="dads-select__control">
-            <select class="dads-select__select" data-size="sm" id="filter-dataset">
-              <option value="">すべて</option>
-              <% @datasets.each do |ds| %>
-                <option value="<%= h(ds) %>"><%= h(ds) %></option>
-              <% end %>
-            </select>
-            <%= dads_select_chevron %>
-          </span>
-        </span>
-      </div>
-
-      <div class="rq-field rq-field--md">
-        <label class="rq-label" for="filter-category">カテゴリ</label>
-        <span class="dads-select rq-select-full">
-          <span class="dads-select__control">
-            <select class="dads-select__select" data-size="sm" id="filter-category">
-              <option value="">すべて</option>
-              <% @categories.each do |cat| %>
-                <option value="<%= h(cat) %>"><%= h(cat) %></option>
-              <% end %>
-            </select>
-            <%= dads_select_chevron %>
-          </span>
-        </span>
-      </div>
+<% if @widgets.empty? %>
+  <div class="rq-card rq-text-muted">
+    <p style="margin: 0 0 12px;">ウィジェットがまだ配置されていません。</p>
+    <div class="rq-actions">
+      <a class="dads-button" data-type="solid-fill" data-size="sm" href="/widgets/new">+ ウィジェットを追加</a>
+      <form action="/widgets/reset_defaults" method="post" style="display: inline;">
+        <button class="dads-button" data-type="outline" data-size="sm" type="submit">初期プリセットを作成</button>
+      </form>
     </div>
-
-    <div class="rq-between rq-mt-3">
-      <div class="rq-checks">
-        <label class="dads-checkbox" data-size="sm">
-          <span class="dads-checkbox__checkbox">
-            <input class="dads-checkbox__input" type="checkbox" id="opt-stacked">
-          </span>
-          <span class="dads-checkbox__label">カテゴリ別積み上げ</span>
-        </label>
-        <label class="dads-checkbox" data-size="sm">
-          <span class="dads-checkbox__checkbox">
-            <input class="dads-checkbox__input" type="checkbox" id="opt-ma">
-          </span>
-          <span class="dads-checkbox__label">移動平均線</span>
-        </label>
-        <label class="dads-checkbox" data-size="sm">
-          <span class="dads-checkbox__checkbox">
-            <input class="dads-checkbox__input" type="checkbox" id="opt-prev-year">
-          </span>
-          <span class="dads-checkbox__label">前年同期比較</span>
-        </label>
-      </div>
-      <div class="rq-actions">
-        <span class="rq-text-xs rq-text-muted" id="active-range-label"></span>
-        <button type="button" class="dads-button" data-type="outline" data-size="sm" id="btn-reset-zoom">ズームリセット</button>
-      </div>
-    </div>
-  </form>
-
-  <div style="position: relative; height: 420px; width: 100%;" class="rq-mt-4">
-    <canvas id="timeseries-chart"></canvas>
   </div>
-</div>
+<% else %>
+  <div class="rq-widget-grid">
+    <% @widgets.each_with_index do |w, idx| %>
+      <section class="rq-card rq-widget <%= w.full_width? ? 'rq-widget--full' : 'rq-widget--half' %>" data-widget-id="<%= w.id %>">
+        <div class="rq-between rq-mb-2" style="padding-bottom: 8px; border-bottom: 1px solid var(--rq-border-subtle);">
+          <div class="rq-actions" style="gap: 8px;">
+            <h2 class="rq-card__title" style="margin: 0;"><%= h(w.title) %></h2>
+            <% if @edit_mode %>
+              <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="gray"><%= h(w.type_label) %></span>
+            <% end %>
+          </div>
 
-<script src="/js/timeseries.js" defer></script>
+          <% if @edit_mode %>
+            <div class="rq-actions" style="gap: 4px;">
+              <form action="/widgets/<%= w.id %>/move" method="post" style="display: inline;">
+                <input type="hidden" name="direction" value="up">
+                <button class="dads-button rq-btn-icon" data-type="outline" data-size="sm" type="submit" title="前へ" <%= "disabled" if idx == 0 %>>←</button>
+              </form>
+              <form action="/widgets/<%= w.id %>/move" method="post" style="display: inline;">
+                <input type="hidden" name="direction" value="down">
+                <button class="dads-button rq-btn-icon" data-type="outline" data-size="sm" type="submit" title="後ろへ" <%= "disabled" if idx == @widgets.size - 1 %>>→</button>
+              </form>
+              <form action="/widgets/<%= w.id %>/toggle_width" method="post" style="display: inline;">
+                <button class="dads-button rq-btn-xs" data-type="outline" data-size="sm" type="submit"><%= w.full_width? ? "半幅に" : "全幅に" %></button>
+              </form>
+              <a class="dads-button rq-btn-xs" data-type="outline" data-size="sm" href="/widgets/<%= w.id %>/edit">設定</a>
+              <form action="/widgets/<%= w.id %>/delete" method="post" style="display: inline;" onsubmit="return confirm('このウィジェットを削除しますか？');">
+                <button class="dads-button rq-btn-xs rq-button--danger" data-type="text" data-size="sm" type="submit">削除</button>
+              </form>
+            </div>
+          <% end %>
+        </div>
+
+        <% if w.widget_type == "kpi_metric" %>
+          <% kpi = w.kpi_data %>
+          <div class="rq-between" style="align-items: baseline;">
+            <div>
+              <p class="rq-kpi-value"><%= format_number(kpi[:main_value]) %><span class="rq-text-sm rq-text-muted" style="margin-left: 4px;"><%= h(kpi[:unit]) %></span></p>
+              <p class="rq-text-xs rq-text-muted" style="margin: 4px 0 0;">
+                期間: <%= kpi[:from] %> 〜 <%= kpi[:to] %> ／ 対象 <%= format_number(kpi[:count]) %> 件
+              </p>
+            </div>
+            <div style="text-align: right;">
+              <div class="rq-text-xs rq-text-muted">前期比</div>
+              <% if kpi[:diff_rate].nil? %>
+                <div class="rq-summary-value">-</div>
+              <% else %>
+                <div class="rq-summary-value <%= kpi[:diff_rate] >= 0 ? 'rq-text-positive' : 'rq-text-negative' %>">
+                  <%= kpi[:diff_rate] > 0 ? "+#{kpi[:diff_rate]}%" : "#{kpi[:diff_rate]}%" %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+          <div class="rq-mt-3">
+            <a class="rq-text-xs" href="/records<%= query_suffix(dataset: w.cfg['dataset'].presence, category: w.cfg['category'].presence, from: kpi[:from], to: kpi[:to]) %>">該当明細を見る →</a>
+          </div>
+
+        <% elsif w.widget_type == "timeseries_chart" %>
+          <% qparams = w.timeseries_query_params %>
+          <div class="rq-between rq-mb-2">
+            <span class="rq-text-xs rq-text-muted" data-widget-range="<%= w.id %>">読み込み中...</span>
+            <a class="rq-text-xs" href="/explorer">時系列エクスプローラーで詳しく見る →</a>
+          </div>
+          <div style="position: relative; height: <%= w.full_width? ? '300px' : '240px' %>; width: 100%;">
+            <canvas
+              data-widget-chart
+              data-widget-id="<%= w.id %>"
+              data-api-url="/api/timeseries<%= query_suffix(qparams) %>"
+              data-dataset="<%= h(w.cfg['dataset']) %>"
+              data-category="<%= h(w.cfg['category']) %>">
+            </canvas>
+          </div>
+
+        <% elsif w.widget_type == "tasks_list" %>
+          <% tasks = w.resolved_tasks %>
+          <% if tasks.empty? %>
+            <p class="rq-text-muted rq-text-sm" style="margin: 0;">該当するタスクはありません。</p>
+          <% else %>
+            <div class="rq-widget-list">
+              <% tasks.each do |tk| %>
+                <div class="rq-widget-list__item">
+                  <div style="min-width: 0;">
+                    <a href="/tasks/<%= tk.id %>/edit?return_to=/" style="text-decoration: none; color: inherit;"><strong><%= h(tk.title) %></strong></a>
+                    <div class="rq-text-xs rq-text-muted">
+                      <% if tk.topic %><span>📁 <%= h(tk.topic.title) %></span> <% end %>
+                      <% if tk.due_on %><span class="<%= 'rq-text-negative' if tk.overdue? %>">期限: <%= tk.due_on.iso8601 %></span><% end %>
+                    </div>
+                  </div>
+                  <% unless tk.done? %>
+                    <form action="/tasks/<%= tk.id %>/status" method="post" style="display: inline;">
+                      <input type="hidden" name="status" value="done">
+                      <input type="hidden" name="return_to" value="/">
+                      <button class="dads-button rq-btn-xs" data-type="outline" data-size="sm" type="submit">完了</button>
+                    </form>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="rq-mt-2">
+            <a class="rq-text-xs" href="/tasks?status=<%= h(w.cfg['status'].presence || 'next') %>">タスク一覧を見る →</a>
+          </div>
+
+        <% elsif w.widget_type == "topics_summary" %>
+          <% topics = w.resolved_topics %>
+          <% if topics.empty? %>
+            <p class="rq-text-muted rq-text-sm" style="margin: 0;">進行中のプロジェクトはありません。</p>
+          <% else %>
+            <div class="rq-widget-list">
+              <% topics.each do |tp| %>
+                <div class="rq-widget-list__item">
+                  <a href="/topics/<%= tp.id %>"><strong>📁 <%= h(tp.title) %></strong></a>
+                  <div class="rq-chips">
+                    <span class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="blue">残タスク <%= tp.tasks.open_tasks.count %></span>
+                    <span class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="gray">グラフ <%= tp.topic_items.where(item_type: 'MiruSnapshot').count %></span>
+                    <span class="dads-chip-label rq-chip-sm" data-style="outlined" data-color="gray">資料 <%= tp.topic_items.where(item_type: 'Document').count %></span>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="rq-mt-2">
+            <a class="rq-text-xs" href="/topics">プロジェクト一覧を見る →</a>
+          </div>
+
+        <% elsif w.widget_type == "pinned_snapshot" %>
+          <% snap = w.resolved_snapshot %>
+          <% if snap.nil? %>
+            <p class="rq-text-muted rq-text-sm" style="margin: 0;">対象のスナップショットが選択されていないか削除されました。設定から選び直してください。</p>
+          <% else %>
+            <p class="rq-text-xs rq-text-muted rq-mb-2" style="margin-top: 0;">
+              基準日: <strong><%= snap.snapshot_date&.iso8601 || "-" %></strong>
+              <% if snap.source_dataset.present? %>
+                ／ データセット: <code><%= h(snap.source_dataset) %></code>
+              <% end %>
+              ／ 根拠資料: <%= snap.evidence_links.count %> 件
+            </p>
+            <% if snap.description.present? %>
+              <p class="rq-text-sm rq-mb-2" style="margin-top: 0;"><%= h(snap.description) %></p>
+            <% end %>
+            <% if snap.annotations.any? %>
+              <div class="rq-note-box rq-mb-2">
+                <strong>吹き出しコメント (<%= snap.annotations.size %>件):</strong>
+                <%= h(snap.annotations.first(2).map { |a| a["text"].to_s.tr("\n", " ") }.join(" / ")) %>
+              </div>
+            <% end %>
+            <div class="rq-actions rq-mt-2">
+              <a class="dads-button rq-btn-xs" data-type="solid-fill" data-size="sm" href="/miru/?snapshot_id=<%= snap.id %>">保存時点で開く</a>
+              <% if snap.live_source? %>
+                <a class="dads-button rq-btn-xs" data-type="outline" data-size="sm" href="/miru/?snapshot_id=<%= snap.id %>&amp;mode=latest">最新データで開く</a>
+              <% end %>
+            </div>
+          <% end %>
+
+        <% elsif w.widget_type == "recent_documents" %>
+          <% docs = w.resolved_documents %>
+          <% if docs.empty? %>
+            <p class="rq-text-muted rq-text-sm" style="margin: 0;">登録された資料・メモはありません。</p>
+          <% else %>
+            <div class="rq-widget-list">
+              <% docs.each do |doc| %>
+                <div class="rq-widget-list__item">
+                  <div style="min-width: 0;">
+                    <span class="dads-chip-label rq-chip-sm" data-style="filled-1" data-color="blue"><%= h(doc.doc_type.upcase) %></span>
+                    <a href="/documents/<%= doc.id %>"><strong><%= h(doc.title) %></strong></a>
+                  </div>
+                  <span class="rq-text-xs rq-text-muted rq-mono rq-nowrap"><%= doc.reference_date&.iso8601 || "-" %></span>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+          <div class="rq-mt-2">
+            <a class="rq-text-xs" href="/documents">資料・メモ一覧を見る →</a>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>
+
+<script src="/js/dashboard_widgets.js" defer></script>

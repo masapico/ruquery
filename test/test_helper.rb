@@ -14,6 +14,7 @@ ActiveRecord::MigrationContext.new(migrations_path).migrate
 module RuQueryTestHelper
   def setup
     super
+    DashboardWidget.delete_all
     Task.delete_all
     EvidenceLink.delete_all
     TopicItem.delete_all

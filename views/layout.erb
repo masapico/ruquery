@@ -35,10 +35,11 @@
         <a class="rq-nav__link <%= 'is-active' if nav_active?('/topics') %>" <%= 'aria-current="page"' if nav_active?('/topics') %> href="/topics">プロジェクト</a>
         <a class="rq-nav__link <%= 'is-active' if nav_active?('/tasks') %>" <%= 'aria-current="page"' if nav_active?('/tasks') %> href="/tasks">タスク</a>
         <a class="rq-nav__link <%= 'is-active' if nav_active?('/documents') %>" <%= 'aria-current="page"' if nav_active?('/documents') %> href="/documents">資料・メモ</a>
-        <% data_active = nav_active?('/records') || nav_active?('/snapshots') || nav_active?('/imports') %>
+        <% data_active = nav_active?('/records') || nav_active?('/snapshots') || nav_active?('/imports') || nav_active?('/explorer') %>
         <details class="rq-nav-dropdown">
           <summary class="rq-nav__link <%= 'is-active' if data_active %>">データ ▾</summary>
           <div class="rq-nav-dropdown__menu">
+            <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/explorer') %>" href="/explorer">時系列エクスプローラー</a>
             <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/records') %>" href="/records">データ検索・出力</a>
             <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/snapshots') %>" href="/snapshots">分析スナップショット</a>
             <a class="rq-nav-dropdown__item <%= 'is-active' if nav_active?('/imports') %>" href="/imports">データ取り込み</a>

@@ -1,0 +1,133 @@
+<div class="rq-page-header">
+  <div>
+    <h1 class="rq-page-header__title">ダッシュボード</h1>
+    <p class="rq-page-header__sub">時系列エクスプローラー（ドラッグでズーム・Shift+ドラッグでパン・棒クリックで明細ドリルダウン）</p>
+  </div>
+  <div class="rq-actions">
+    <a class="dads-button" data-type="outline" data-size="sm" href="/imports">データを取り込む</a>
+    <a class="dads-button" data-type="solid-fill" data-size="sm" href="/miru/">Miru で詳しく分析</a>
+  </div>
+</div>
+
+<% unless @has_data %>
+  <div class="dads-notification-banner rq-banner" data-style="color-chip" data-type="info-1">
+    まだデータが登録されていません。<a href="/imports"><strong>取り込み画面</strong></a>から CSV / Excel をアップロードするか、
+    ターミナルで <code>bundle exec rake db:seed</code> を実行するとサンプルデータが投入されます。
+  </div>
+<% end %>
+
+<div class="rq-summary-grid" id="summary-cards">
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">対象件数</p>
+    <p class="rq-summary-value" id="summary-count">-</p>
+  </div>
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">合計値</p>
+    <p class="rq-summary-value" id="summary-total">-</p>
+  </div>
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">1件あたり平均</p>
+    <p class="rq-summary-value" id="summary-average">-</p>
+  </div>
+  <div class="rq-summary-card">
+    <p class="rq-summary-label">前期比</p>
+    <p class="rq-summary-value" id="summary-diff">-</p>
+  </div>
+</div>
+
+<div class="rq-card">
+  <form id="timeseries-controls">
+    <div class="rq-form-row">
+      <div class="rq-field">
+        <span class="rq-label">粒度</span>
+        <div class="rq-btn-group" id="granularity-buttons">
+          <button type="button" class="dads-button" data-type="solid-fill" data-size="sm" aria-pressed="true" data-granularity="day">日別</button>
+          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-granularity="week">週別</button>
+          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-granularity="month">月別</button>
+        </div>
+      </div>
+
+      <div class="rq-field">
+        <span class="rq-label">期間プリセット</span>
+        <div class="rq-btn-group" id="preset-buttons">
+          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-preset="30d">直近30日</button>
+          <button type="button" class="dads-button" data-type="solid-fill" data-size="sm" aria-pressed="true" data-preset="90d">3ヶ月</button>
+          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-preset="1y">1年</button>
+          <button type="button" class="dads-button" data-type="outline" data-size="sm" aria-pressed="false" data-preset="all">全期間</button>
+        </div>
+      </div>
+
+      <div class="rq-field">
+        <label class="rq-label" for="filter-from">任意期間</label>
+        <div class="rq-date-range">
+          <input class="dads-input-text__input rq-input-full" data-size="sm" type="date" id="filter-from">
+          <span class="rq-text-muted">〜</span>
+          <input class="dads-input-text__input rq-input-full" data-size="sm" type="date" id="filter-to">
+        </div>
+      </div>
+
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="filter-dataset">データ種別</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="filter-dataset">
+              <option value="">すべて</option>
+              <% @datasets.each do |ds| %>
+                <option value="<%= h(ds) %>"><%= h(ds) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+
+      <div class="rq-field rq-field--md">
+        <label class="rq-label" for="filter-category">カテゴリ</label>
+        <span class="dads-select rq-select-full">
+          <span class="dads-select__control">
+            <select class="dads-select__select" data-size="sm" id="filter-category">
+              <option value="">すべて</option>
+              <% @categories.each do |cat| %>
+                <option value="<%= h(cat) %>"><%= h(cat) %></option>
+              <% end %>
+            </select>
+            <%= dads_select_chevron %>
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="rq-between rq-mt-3">
+      <div class="rq-checks">
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" id="opt-stacked">
+          </span>
+          <span class="dads-checkbox__label">カテゴリ別積み上げ</span>
+        </label>
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" id="opt-ma">
+          </span>
+          <span class="dads-checkbox__label">移動平均線</span>
+        </label>
+        <label class="dads-checkbox" data-size="sm">
+          <span class="dads-checkbox__checkbox">
+            <input class="dads-checkbox__input" type="checkbox" id="opt-prev-year">
+          </span>
+          <span class="dads-checkbox__label">前年同期比較</span>
+        </label>
+      </div>
+      <div class="rq-actions">
+        <span class="rq-text-xs rq-text-muted" id="active-range-label"></span>
+        <button type="button" class="dads-button" data-type="outline" data-size="sm" id="btn-reset-zoom">ズームリセット</button>
+      </div>
+    </div>
+  </form>
+
+  <div style="position: relative; height: 420px; width: 100%;" class="rq-mt-4">
+    <canvas id="timeseries-chart"></canvas>
+  </div>
+</div>
+
+<script src="/js/timeseries.js" defer></script>
