@@ -204,4 +204,15 @@ class UxImprovementsTest < Minitest::Test
     assert_includes last_response.body, "取り込み中"
     assert_includes last_response.body, 'data-exts=".csv .xlsx"'
   end
+
+  def test_sticky_header_and_back_to_top_button
+    get "/"
+    assert last_response.ok?
+    assert_includes last_response.body, 'id="rq-back-to-top"'
+
+    get "/css/app.css"
+    assert last_response.ok?
+    assert_includes last_response.body, "position: sticky;"
+    assert_includes last_response.body, ".rq-back-to-top"
+  end
 end

@@ -341,6 +341,42 @@
     });
   }
 
+  /* ---------- スクロール補助（固定ヘッダーの影・先頭へ戻るボタン） ---------- */
+
+  function initScrollHelpers() {
+    const header = document.querySelector(".rq-header");
+    const backBtn = document.getElementById("rq-back-to-top");
+    if (!header && !backBtn) return;
+
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY || window.pageYOffset || 0;
+      if (header) header.classList.toggle("is-scrolled", y > 4);
+      if (backBtn) backBtn.hidden = y < 300;
+    };
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(update);
+        }
+      },
+      { passive: true }
+    );
+
+    if (backBtn) {
+      backBtn.addEventListener("click", () => {
+        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      });
+    }
+
+    update();
+  }
+
   function init() {
     initFlashBanners();
     initFormLoading();
@@ -349,6 +385,7 @@
     initImporterAutoSelect();
     initFileDragAndDrop();
     initImportProgress();
+    initScrollHelpers();
   }
 
   if (document.readyState === "loading") {

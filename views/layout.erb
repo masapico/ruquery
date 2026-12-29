@@ -49,7 +49,7 @@
 
       <form class="rq-header-search" action="/search" method="get" role="search">
         <span class="rq-header-search__field">
-          <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q" id="rq-global-search"
+          <input class="dads-input-text__input rq-header-search__input" data-size="sm" type="search" name="q" id="rq-global-search" autocomplete="off"
                  value="<%= h(params[:q]) if request.path_info == '/search' %>"
                  placeholder="横断検索（資料・グラフ・データ）" aria-label="横断検索" aria-keyshortcuts="/">
           <kbd class="rq-kbd rq-header-search__kbd" title="/ キーで検索欄へ移動" aria-hidden="true">/</kbd>
@@ -78,5 +78,9 @@
     <% end %>
     <%= yield %>
   </main>
+
+  <button type="button" id="rq-back-to-top" class="rq-back-to-top" aria-label="ページの先頭へ戻る" title="ページの先頭へ戻る" hidden>
+    <span aria-hidden="true">↑</span> 先頭へ
+  </button>
 </body>
 </html>
