@@ -94,7 +94,61 @@ class RuQueryApp < Sinatra::Base
     @page_title = @document.title
     @flash_notice = session.delete(:flash_notice)
     @flash_alert = session.delete(:flash_alert)
+
+    @q = params[:q].to_s.strip
+    @terms = Services::SearchIndex.tokenize_query(@q)
+    @compact = params[:compact] != "0"
+    @pdf_page = [params.fetch("page", "1").to_i, 1].max
+
+    # 検索語がある場合はヒット箇所をすぐ見せるためテキストタブ、それ以外は PDF があれば PDF タブを初期表示
+    @active_view = if %w[pdf text].include?(params[:view])
+                     params[:view]
+                   elsif @terms.any? || !@document.pdf_previewable?
+                     "text"
+                   else
+                     "pdf"
+                   end
+
+    @all_pages = @document.parsed_pages(compact: @compact)
+    @total_pages_count = @all_pages.size
+
+    if @terms.any?
+      @matched_pages = @all_pages.select do |pg|
+        down = pg[:text].downcase
+        @terms.all? { |t| down.include?(t.downcase) }
+      end
+      @visible_pages = @matched_pages.first(50)
+      @text_page = 1
+      @text_total_pages = 1
+    else
+      per_chunk = 20
+      @matched_pages = @all_pages
+      @text_total_pages = [(@all_pages.size.to_f / per_chunk).ceil, 1].max
+      @text_page = [[params.fetch("tpage", "1").to_i, 1].max, @text_total_pages].min
+      @visible_pages = @all_pages.slice((@text_page - 1) * per_chunk, per_chunk) || []
+    end
+
     erb :"documents/show"
+  end
+
+  # ローカル保管した原本ファイル（PDF 等）をブラウザ標準ビューア向けに inline 配信
+  get "/documents/:id/raw" do
+    doc = Document.find_by(id: params[:id])
+    halt 404, "Document not found" unless doc
+
+    full_path = doc.stored_file_full_path
+    halt 404, "Stored file not found" unless full_path
+
+    mime = case doc.doc_type
+           when "pdf" then "application/pdf"
+           when "xlsx" then "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+           when "csv" then "text/csv; charset=utf-8"
+           else "text/plain; charset=utf-8"
+           end
+
+    content_type mime
+    headers["Content-Disposition"] = "inline"
+    send_file full_path
   end
 
   post "/documents/:id/update" do
@@ -107,13 +161,15 @@ class RuQueryApp < Sinatra::Base
       doc.reference_date
     end
 
-    if doc.update(
+    attrs = {
       title: params[:title].to_s.strip,
       reference_date: ref_date,
       tags: params[:tags].to_s.strip,
-      file_path: params[:file_path].to_s.strip,
-      body_text: params[:body_text].to_s
-    )
+      file_path: params[:file_path].to_s.strip
+    }
+    attrs[:body_text] = params[:body_text].to_s if params.key?("body_text")
+
+    if doc.update(attrs)
       session[:flash_notice] = "「#{doc.title}」を更新しました。"
     else
       session[:flash_alert] = "更新に失敗しました: #{doc.errors.full_messages.join(', ')}"

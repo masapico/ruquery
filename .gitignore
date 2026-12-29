@@ -1,7 +1,8 @@
-# SQLite databases
+# SQLite databases & locally stored uploaded documents
 db/*.sqlite3
 db/*.sqlite3-shm
 db/*.sqlite3-wal
+db/uploads/
 
 # Bundler local config / vendor (keep vendor/bundle untracked in git; packaged for workplace copy)
 .bundle/

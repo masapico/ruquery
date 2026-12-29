@@ -48,12 +48,14 @@ module Importers
 
       body_text = extract_text(doc_type)
       parsed_ref_date = parse_reference_date
+      stored_name = store_uploaded_file(batch, ext)
 
       @created_document = Document.create!(
         import_batch: batch,
         title: doc_title || File.basename(file_name, ".*"),
         doc_type: doc_type,
         file_path: original_path.presence || file_name,
+        stored_file_path: stored_name,
         reference_date: parsed_ref_date,
         body_text: body_text,
         tags: tags.presence || dataset_name.to_s,
@@ -64,6 +66,15 @@ module Importers
     end
 
     private
+
+    # ブラウザ標準ビューアでの PDF プレビューや原本ダウンロード用にローカル保管する
+    def store_uploaded_file(batch, ext)
+      FileUtils.mkdir_p(Document::UPLOADS_DIR)
+      stored_name = "#{Time.now.strftime('%Y%m%d%H%M%S')}_b#{batch.id}_#{batch.file_hash[0, 12]}#{ext}"
+      dest = File.join(Document::UPLOADS_DIR, stored_name)
+      FileUtils.cp(file_path, dest)
+      stored_name
+    end
 
     def extract_text(doc_type)
       case doc_type

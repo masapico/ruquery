@@ -9,6 +9,9 @@
       <p class="subtitle is-7 has-text-grey">
         対象日: <strong><%= @document.reference_date&.iso8601 || "-" %></strong>
         ／ 文字数: <%= format_number(@document.body_text.to_s.length) %>
+        <% if @total_pages_count > 1 %>
+          ／ 全 <%= @total_pages_count %> セクション
+        <% end %>
         <% if @document.file_path.present? %>
           ／ パス: <code><%= h(@document.file_path) %></code>
         <% end %>
@@ -16,9 +19,14 @@
     </div>
   </div>
   <div class="level-right">
-    <form action="/documents/<%= @document.id %>/delete" method="post" onsubmit="return confirm('この資料を削除しますか？');">
-      <button class="button is-small is-danger is-light" type="submit">削除</button>
-    </form>
+    <div class="buttons are-small">
+      <% if @document.stored_file? %>
+        <a class="button is-primary is-light" href="/documents/<%= @document.id %>/raw#page=<%= @pdf_page %>" target="_blank" rel="noopener">原本を別タブで開く</a>
+      <% end %>
+      <form action="/documents/<%= @document.id %>/delete" method="post" onsubmit="return confirm('この資料を削除しますか？');">
+        <button class="button is-small is-danger is-light" type="submit">削除</button>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -37,16 +45,162 @@
   </div>
 <% end %>
 
-<div class="box">
-  <h2 class="title is-6">抽出テキスト・本文</h2>
-  <% if @document.body_text.to_s.strip.empty? %>
-    <p class="has-text-grey">本文は空です。</p>
+<div class="box p-4 mb-4">
+  <div class="columns is-vcentered is-multiline">
+    <div class="column is-7">
+      <form action="/documents/<%= @document.id %>" method="get">
+        <input type="hidden" name="view" value="text">
+        <input type="hidden" name="compact" value="<%= @compact ? '1' : '0' %>">
+        <div class="field has-addons mb-0">
+          <div class="control is-expanded">
+            <input class="input is-small" type="search" name="q" value="<%= h(@q) %>" placeholder="この資料内をキーワード検索（複数語はスペース区切り）...">
+          </div>
+          <div class="control">
+            <button class="button is-small is-primary" type="submit">資料内検索</button>
+          </div>
+          <% if @q.present? %>
+            <div class="control">
+              <a class="button is-small is-light" href="/documents/<%= @document.id %>?view=text&amp;compact=<%= @compact ? '1' : '0' %>">クリア</a>
+            </div>
+          <% end %>
+        </div>
+      </form>
+    </div>
+    <div class="column is-5 has-text-right-tablet">
+      <% if @document.doc_type == "pdf" %>
+        <% if @compact %>
+          <a class="button is-small is-light" href="/documents/<%= @document.id %><%= query_suffix(q: @q.presence, view: 'text', compact: '0', tpage: @text_page) %>">原文レイアウト表示に切替</a>
+        <% else %>
+          <a class="button is-small is-primary is-light" href="/documents/<%= @document.id %><%= query_suffix(q: @q.presence, view: 'text', compact: '1', tpage: @text_page) %>">読みやすく整形表示に切替</a>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<% if @document.pdf_previewable? %>
+  <div class="tabs is-boxed is-small mb-3" id="doc-view-tabs">
+    <ul>
+      <li class="<%= 'is-active' if @active_view == 'pdf' %>" data-tab="pdf">
+        <a href="#pdf" data-switch-tab="pdf">PDF プレビュー（原本）</a>
+      </li>
+      <li class="<%= 'is-active' if @active_view == 'text' %>" data-tab="text">
+        <a href="#text" data-switch-tab="text">
+          抽出テキスト
+          <% if @terms.any? %>
+            （<%= @matched_pages.size %> / <%= @total_pages_count %> ページ一致）
+          <% else %>
+            （<%= @total_pages_count %> ページ）
+          <% end %>
+        </a>
+      </li>
+    </ul>
+  </div>
+<% end %>
+
+<% if @document.pdf_previewable? %>
+  <div id="doc-pane-pdf" class="box p-3 mb-4" <%= 'style="display: none;"' unless @active_view == 'pdf' %>>
+    <div class="level is-mobile mb-2">
+      <div class="level-left">
+        <div class="field has-addons mb-0">
+          <div class="control">
+            <span class="button is-static is-small">ページ移動</span>
+          </div>
+          <div class="control">
+            <input class="input is-small" type="number" id="pdf-jump-input" min="1" value="<%= @pdf_page %>" style="width: 84px;">
+          </div>
+          <div class="control">
+            <button type="button" class="button is-small is-primary is-light" id="pdf-jump-btn">移動</button>
+          </div>
+        </div>
+      </div>
+      <div class="level-right is-size-7 has-text-grey">
+        ブラウザ標準 PDF ビューア（オフライン動作）
+      </div>
+    </div>
+    <iframe
+      id="pdf-preview-frame"
+      src="/documents/<%= @document.id %>/raw?p=<%= @pdf_page %>#page=<%= @pdf_page %>"
+      style="width: 100%; height: 760px; border: 1px solid #dbdbdb; border-radius: 6px; background: #525659;"
+      title="PDF プレビュー">
+    </iframe>
+  </div>
+<% elsif @document.doc_type == "pdf" %>
+  <div class="notification is-warning is-light is-size-7 mb-4">
+    この PDF は原本保管機能の追加前に取り込まれたため、抽出テキストのみ表示しています。原本 PDF を再取り込みするとブラウザ内で PDF プレビューとページジャンプが利用できます。
+  </div>
+<% end %>
+
+<div id="doc-pane-text" <%= 'style="display: none;"' if @document.pdf_previewable? && @active_view != 'text' %>>
+  <% if @terms.any? %>
+    <div class="notification is-info is-light py-2 px-4 mb-3 is-size-7">
+      「<strong><%= h(@q) %></strong>」に一致: <strong><%= @matched_pages.size %></strong> / <%= @total_pages_count %> セクション
+      <% if @matched_pages.size > 50 %>
+        （先頭 50 件を表示中）
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @visible_pages.empty? %>
+    <div class="box has-text-grey">
+      <% if @terms.any? %>
+        「<strong><%= h(@q) %></strong>」に一致するページが見つかりませんでした。
+      <% else %>
+        本文は空です。
+      <% end %>
+    </div>
   <% else %>
-    <pre style="white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow-y: auto; background: #fafafa; padding: 1rem; border-radius: 6px; font-size: 0.875rem;"><%= h(@document.body_text) %></pre>
+    <% @visible_pages.each do |pg| %>
+      <div class="box mb-3 p-4">
+        <div class="level is-mobile mb-2 pb-2" style="border-bottom: 1px solid #efefef;">
+          <div class="level-left">
+            <span class="tag is-light has-text-weight-semibold"><%= h(pg[:label]) %></span>
+          </div>
+          <div class="level-right">
+            <% if pg[:number] && @document.pdf_previewable? %>
+              <button
+                type="button"
+                class="button is-small is-primary is-light"
+                data-jump-pdf-page="<%= pg[:number] %>">
+                PDF で Page <%= pg[:number] %> を開く
+              </button>
+            <% end %>
+          </div>
+        </div>
+        <div style="white-space: pre-wrap; word-break: break-word; line-height: 1.75; font-size: 0.9rem; color: #2b2b2b;"><%= @terms.any? ? highlight_terms(pg[:text], @terms) : h(pg[:text]) %></div>
+      </div>
+    <% end %>
+
+    <% if @terms.empty? && @text_total_pages > 1 %>
+      <nav class="pagination is-small is-centered my-4" role="navigation" aria-label="pagination">
+        <% if @text_page > 1 %>
+          <a class="pagination-previous" href="/documents/<%= @document.id %><%= query_suffix(view: 'text', compact: @compact ? '1' : '0', tpage: @text_page - 1) %>">前の20ページ</a>
+        <% else %>
+          <a class="pagination-previous is-disabled">前の20ページ</a>
+        <% end %>
+
+        <% if @text_page < @text_total_pages %>
+          <a class="pagination-next" href="/documents/<%= @document.id %><%= query_suffix(view: 'text', compact: @compact ? '1' : '0', tpage: @text_page + 1) %>">次の20ページ</a>
+        <% else %>
+          <a class="pagination-next is-disabled">次の20ページ</a>
+        <% end %>
+
+        <ul class="pagination-list">
+          <% (1..@text_total_pages).each do |tp| %>
+            <li>
+              <a class="pagination-link <%= 'is-current' if tp == @text_page %>"
+                 href="/documents/<%= @document.id %><%= query_suffix(view: 'text', compact: @compact ? '1' : '0', tpage: tp) %>">
+                <%= ((tp - 1) * 20) + 1 %>–<%= [tp * 20, @total_pages_count].min %>
+              </a>
+            </li>
+          <% end %>
+        </ul>
+      </nav>
+    <% end %>
   <% end %>
 </div>
 
-<details class="box">
+<details class="box mt-4">
   <summary class="has-text-weight-semibold is-clickable">タイトル・対象日・タグ・本文を編集</summary>
   <form action="/documents/<%= @document.id %>/update" method="post" class="mt-3">
     <div class="columns is-multiline">
@@ -66,13 +220,63 @@
         <label class="label is-small">元ファイルパス・URL</label>
         <input class="input is-small" type="text" name="file_path" value="<%= h(@document.file_path) %>">
       </div>
-      <div class="column is-12">
-        <label class="label is-small">本文</label>
-        <textarea class="textarea is-small" name="body_text" rows="10"><%= h(@document.body_text) %></textarea>
-      </div>
+      <% if @document.note? || @document.body_text.to_s.length <= 50_000 %>
+        <div class="column is-12">
+          <label class="label is-small">本文</label>
+          <textarea class="textarea is-small" name="body_text" rows="10"><%= h(@document.body_text) %></textarea>
+        </div>
+      <% end %>
     </div>
     <div class="has-text-right">
       <button class="button is-small is-primary" type="submit">変更を保存</button>
     </div>
   </form>
 </details>
+
+<% if @document.pdf_previewable? %>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const tabs = document.querySelectorAll("#doc-view-tabs li");
+    const pdfPane = document.getElementById("doc-pane-pdf");
+    const textPane = document.getElementById("doc-pane-text");
+    const iframe = document.getElementById("pdf-preview-frame");
+    const jumpInput = document.getElementById("pdf-jump-input");
+    const jumpBtn = document.getElementById("pdf-jump-btn");
+    const rawBase = "/documents/<%= @document.id %>/raw";
+
+    const switchTab = (name) => {
+      tabs.forEach((li) => li.classList.toggle("is-active", li.dataset.tab === name));
+      if (pdfPane) pdfPane.style.display = name === "pdf" ? "" : "none";
+      if (textPane) textPane.style.display = name === "text" ? "" : "none";
+    };
+
+    const jumpToPdfPage = (pageNum) => {
+      const p = Math.max(1, parseInt(pageNum, 10) || 1);
+      if (jumpInput) jumpInput.value = p;
+      switchTab("pdf");
+      if (iframe) iframe.src = `${rawBase}?p=${p}#page=${p}`;
+    };
+
+    document.querySelectorAll("[data-switch-tab]").forEach((a) => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchTab(a.dataset.switchTab);
+      });
+    });
+
+    if (jumpBtn && jumpInput) {
+      jumpBtn.addEventListener("click", () => jumpToPdfPage(jumpInput.value));
+      jumpInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          jumpToPdfPage(jumpInput.value);
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-jump-pdf-page]").forEach((btn) => {
+      btn.addEventListener("click", () => jumpToPdfPage(btn.dataset.jumpPdfPage));
+    });
+  });
+</script>
+<% end %>

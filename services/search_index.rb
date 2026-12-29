@@ -87,7 +87,7 @@ module Services
             excerpt: build_excerpt(row["body"].to_s, terms),
             tags: row["tags"].to_s,
             reference_date: row["reference_date"].to_s,
-            url: item_url(row["item_type"], row["item_id"].to_i, row["title"].to_s)
+            url: item_url(row["item_type"], row["item_id"].to_i, row["title"].to_s, query)
           }
         end
 
@@ -219,10 +219,11 @@ module Services
         "#{prefix}#{slice}#{suffix}"
       end
 
-      def item_url(item_type, item_id, title)
+      def item_url(item_type, item_id, title, query = nil)
         case item_type
         when "Document"
-          "/documents/#{item_id}"
+          qs = query.to_s.strip.empty? ? "" : "?q=#{URI.encode_www_form_component(query.to_s.strip)}"
+          "/documents/#{item_id}#{qs}"
         when "MiruSnapshot"
           "/miru/?snapshot_id=#{item_id}"
         when "Metric"

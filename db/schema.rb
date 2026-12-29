@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 202612290005) do
+ActiveRecord::Schema[8.1].define(version: 202612290006) do
   create_table "documents", force: :cascade do |t|
     t.integer "import_batch_id"
     t.string "title", null: false
@@ -22,6 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 202612290005) do
     t.datetime "file_updated_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "stored_file_path", default: "", null: false
     t.index ["doc_type"], name: "index_documents_on_doc_type"
     t.index ["import_batch_id"], name: "index_documents_on_import_batch_id"
     t.index ["reference_date"], name: "index_documents_on_reference_date"

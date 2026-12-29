@@ -10,6 +10,7 @@
 
 class Document < ActiveRecord::Base
   DOC_TYPES = %w[pdf xlsx txt md csv note].freeze
+  UPLOADS_DIR = File.expand_path(File.join(RuQuery::ROOT, "db", "uploads"))
 
   belongs_to :import_batch, optional: true
 
@@ -18,6 +19,7 @@ class Document < ActiveRecord::Base
 
   after_commit :sync_search_index, on: %i[create update]
   after_commit :remove_from_search_index, on: :destroy
+  after_commit :delete_stored_file, on: :destroy
 
   scope :recent, -> { order(Arel.sql("COALESCE(reference_date, DATE(created_at)) DESC"), id: :desc) }
   scope :by_type, ->(t) { t.present? ? where(doc_type: t) : all }
@@ -57,7 +59,69 @@ class Document < ActiveRecord::Base
     doc_type == "note"
   end
 
+  def stored_file_full_path
+    return nil if stored_file_path.blank?
+
+    candidate = File.expand_path(File.join(UPLOADS_DIR, File.basename(stored_file_path)))
+    return nil unless candidate.start_with?("#{UPLOADS_DIR}#{File::SEPARATOR}") || candidate.start_with?("#{UPLOADS_DIR}/")
+
+    File.file?(candidate) ? candidate : nil
+  end
+
+  def stored_file?
+    !stored_file_full_path.nil?
+  end
+
+  def pdf_previewable?
+    doc_type == "pdf" && stored_file?
+  end
+
+  # 本文をページ（--- Page N ---）または Excel シート（[Sheet: ...]）単位に分割し、
+  # compact: true のときは PDF 特有の過剰な空行・行頭余白を読みやすく整形する
+  def parsed_pages(compact: true)
+    raw = body_text.to_s
+    return [] if raw.strip.empty?
+
+    if raw.match?(/^--- Page \d+ ---\r?\n/)
+      parts = raw.split(/^--- Page (\d+) ---\r?\n/)
+      pages = []
+      i = 1
+      while i < parts.length
+        num = parts[i].to_i
+        content = parts[i + 1].to_s
+        pages << { number: num, label: "Page #{num}", text: format_page_text(content, compact: compact) }
+        i += 2
+      end
+      pages
+    elsif raw.match?(/^\[Sheet: .+?\]\r?\n/)
+      parts = raw.split(/^\[Sheet: (.+?)\]\r?\n/)
+      pages = []
+      i = 1
+      while i < parts.length
+        sheet_name = parts[i].to_s
+        content = parts[i + 1].to_s
+        pages << { number: nil, label: "Sheet: #{sheet_name}", text: format_page_text(content, compact: false) }
+        i += 2
+      end
+      pages
+    else
+      [{ number: nil, label: "本文", text: format_page_text(raw, compact: compact && doc_type == "pdf") }]
+    end
+  end
+
   private
+
+  def format_page_text(text, compact:)
+    normalized = text.to_s.gsub("\r\n", "\n")
+    return normalized.strip unless compact
+
+    normalized
+      .lines
+      .map { |line| line.sub(/\A[ \t]+/, "").rstrip }
+      .join("\n")
+      .gsub(/\n{3,}/, "\n\n")
+      .strip
+  end
 
   def sync_search_index
     Services::SearchIndex.upsert!(self)
@@ -65,5 +129,10 @@ class Document < ActiveRecord::Base
 
   def remove_from_search_index
     Services::SearchIndex.remove!("Document", id)
+  end
+
+  def delete_stored_file
+    path = stored_file_full_path
+    FileUtils.rm_f(path) if path
   end
 end

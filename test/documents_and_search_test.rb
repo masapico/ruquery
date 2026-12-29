@@ -156,6 +156,51 @@ class DocumentsAndSearchTest < Minitest::Test
       assert_equal "資料テスト", doc.title
       assert_equal Encoding::UTF_8, doc.title.encoding
       assert_equal "資料テスト.md", doc.file_path
+      assert doc.stored_file?
+
+      # /documents/:id/raw で原本を配信できること
+      get "/documents/#{doc.id}/raw"
+      assert last_response.ok?
+      assert_includes last_response.body.force_encoding(Encoding::UTF_8), "日本語の本文テキスト"
+
+      # 削除時に保管ファイルもクリーンアップされること
+      stored_path = doc.stored_file_full_path
+      assert File.exist?(stored_path)
+      doc.destroy!
+      refute File.exist?(stored_path)
     end
+  end
+
+  def test_document_page_parsing_compacting_and_in_doc_search
+    raw_pdf_text = <<~TEXT
+      --- Page 1 ---
+          表紙タイトル
+
+
+
+          令和8年 ガイドライン
+
+      --- Page 2 ---
+          第2章 生成AIの調達基準
+          プロンプト管理とガバナンスについて記載。
+    TEXT
+
+    doc = Document.create!(
+      title: "ガイドライン",
+      doc_type: "pdf",
+      body_text: raw_pdf_text
+    )
+
+    compact_pages = doc.parsed_pages(compact: true)
+    assert_equal 2, compact_pages.size
+    assert_equal 1, compact_pages[0][:number]
+    assert_equal "表紙タイトル\n\n令和8年 ガイドライン", compact_pages[0][:text]
+
+    get "/documents/#{doc.id}", q: "ガバナンス"
+    assert last_response.ok?
+    pane = last_response.body[/<div id="doc-pane-text".*?<\/div>\s*<details/m]
+    assert_includes pane, "Page 2"
+    assert_includes pane, "<mark>ガバナンス</mark>"
+    refute_includes pane, "表紙タイトル"
   end
 end
