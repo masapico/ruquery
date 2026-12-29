@@ -170,7 +170,7 @@ module Services
             backgroundColor: "#{color}cc", # 末尾 cc はアルファ値（約 80% 不透明）
             borderColor: color,
             borderWidth: 1,
-            stack: "metrics",
+            stack: "current",
             order: 2
           }
         end
@@ -183,6 +183,7 @@ module Services
             backgroundColor: "#c02832cc",
             borderColor: "#9e1b24",
             borderWidth: 1,
+            stack: "current",
             order: 2
           }
         ]
@@ -224,16 +225,14 @@ module Services
       end
 
       {
-        type: "line",
+        type: "bar",
         label: "前年同期",
         data: buckets.map { |b| shifted_totals[b[:key]].round(2) },
-        borderColor: "#64748b",
-        backgroundColor: "#64748b",
-        borderWidth: 2,
-        borderDash: [2, 3],
-        pointRadius: 1,
-        tension: 0.2,
-        order: 1
+        backgroundColor: "#cbd5e1cc",
+        borderColor: "#94a3b8",
+        borderWidth: 1,
+        stack: "prev_year",
+        order: 3
       }
     end
 

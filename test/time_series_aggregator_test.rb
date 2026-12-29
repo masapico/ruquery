@@ -58,6 +58,8 @@ class TimeSeriesAggregatorTest < Minitest::Test
     assert_includes labels, "前年同期"
 
     prev_year = result[:datasets].find { |d| d[:label] == "前年同期" }
+    assert_equal "bar", prev_year[:type]
+    assert_equal "prev_year", prev_year[:stack]
     assert_equal [80.0, 0.0, 0.0], prev_year[:data]
   end
 
